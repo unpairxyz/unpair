@@ -1,0 +1,23 @@
+{
+  "name": "unpair",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Unpair: compare swap routes to and from Monero and Zcash across many exchanges.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "packageManager": "pnpm@10.30.1",
+  "scripts": {
+    "build": "pnpm --filter @unpair/core build && pnpm --filter @unpair/providers build && pnpm --filter @unpair/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "dev:web": "pnpm --filter @unpair/web dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/unpairxyz/unpair.git"
+  },
+  "homepage": "https://unpair.xyz"
+}

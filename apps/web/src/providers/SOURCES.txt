@@ -1,0 +1,9 @@
+Provider logos, each taken from the provider's own website on 2026-11-01
+(its favicon or touch icon), and used only to name that provider. Each logo
+belongs to its owner. Godex and Trocador block scripted access, so their
+icons came from the favicon each site publishes, through Google's favicon service.
+The NEAR Intents mark (used for 1Click) is the touch icon of near-intents.org, and the
+Beluga mark is the favicon of beluga.to. Both were taken on 2026-12-03.
+The LI.FI mark is the favicon of li.fi, the Relay mark is the touch icon of relay.link, and the
+Layerswap mark is the touch icon of layerswap.io. All three were taken on 2026-12-14.
+The marks for the routes with more steps are our own drawings (see ../marks.tsx).

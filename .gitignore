@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-handoff/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+data/
+.DS_Store
+!apps/web/.env.development

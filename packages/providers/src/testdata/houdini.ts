@@ -1,0 +1,20 @@
+/** The entries of Houdini's /v2/tokens list (hasCex=true) for our assets, by our chain, as listed on 2026-12-10. WETH and WPOL stay in as wrong answers for the native coins. */
+export const HOUDINI_TOKENS: Record<string, { id: string; symbol: string; address: string | null }[]> = 
+  {"monero":[{"id":"6689b73ec90e45f3b3e5155c","symbol":"XMR","address":null}],
+  "bitcoin":[{"id":"6689b73ec90e45f3b3e51551","symbol":"BTC","address":null}],
+  "litecoin":[{"id":"6689b73ec90e45f3b3e5156c","symbol":"LTC","address":null}],
+  "zcash":[{"id":"690ba9bb4f53f5543ae2a1a4","symbol":"ZEC","address":""}],
+  "ethereum":[{"id":"6689b73ec90e45f3b3e51554","symbol":"USDC","address":"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"},{"id":"6689b73ec90e45f3b3e51566","symbol":"ETH","address":null},{"id":"6689b73ec90e45f3b3e51553","symbol":"USDT","address":"0xdac17f958d2ee523a2206206994597c13d831ec7"},{"id":"6689b73ec90e45f3b3e51567","symbol":"WETH","address":"0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"},{"id":"6689b73ec90e45f3b3e51557","symbol":"DAI","address":"0x6b175474e89094c44da98b954eedeac495271d0f"}],
+  "base":[{"id":"6689b757c90e45f3b3e51805","symbol":"USDC","address":"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"},{"id":"6689b73ec90e45f3b3e51590","symbol":"ETH","address":null},{"id":"6689b757c90e45f3b3e51971","symbol":"WETH","address":"0x4200000000000000000000000000000000000006"}],
+  "arbitrum":[{"id":"6689b73ec90e45f3b3e5159d","symbol":"USDC","address":"0xaf88d065e77c8cc2239327c5edb3a432268e5831"},{"id":"6689b73ec90e45f3b3e51564","symbol":"ETH","address":null},{"id":"6689b757c90e45f3b3e51605","symbol":"WETH","address":"0x82af49447d8a07e3bd95bd0d56f35241523fbab1"},{"id":"6689b73ec90e45f3b3e51568","symbol":"USD₮0","address":"0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9"}],
+  "solana":[{"id":"6689b73ec90e45f3b3e5159e","symbol":"USDC","address":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"},{"id":"6689b73ec90e45f3b3e5155e","symbol":"USDT","address":"Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"},{"id":"6689b73ec90e45f3b3e51558","symbol":"SOL","address":null}],
+  "tron":[{"id":"6689b73ec90e45f3b3e5155d","symbol":"USDT","address":"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"},{"id":"6689b73ec90e45f3b3e51588","symbol":"TRX","address":null}],
+  "bsc":[{"id":"6689b73ec90e45f3b3e51592","symbol":"USDC","address":"0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d"},{"id":"6689b73ec90e45f3b3e5155f","symbol":"USDT","address":"0x55d398326f99059ff775485246999027b3197955"},{"id":"6689b73ec90e45f3b3e51552","symbol":"BNB","address":null}],
+  "optimism":[{"id":"6689b73ec90e45f3b3e51596","symbol":"ETH","address":null},{"id":"6689b757c90e45f3b3e51de0","symbol":"WETH","address":"0x4200000000000000000000000000000000000006"},{"id":"6689b757c90e45f3b3e52153","symbol":"USDC","address":"0x0b2c639c533813f4aa9d7837caf62653d097ff85"},{"id":"68c2fbd475299a9ce98c661f","symbol":"USD₮0","address":"0x01bff41798a0bcf287b996046ca68b395dbc1071"}],
+  "polygon":[{"id":"6689b73ec90e45f3b3e51569","symbol":"USDT0","address":"0xc2132d05d31c914a87c6611c10748aeb04b58e8f"},{"id":"6689b73ec90e45f3b3e51593","symbol":"USDC","address":"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"},{"id":"68ad923642fffa9b0f9e71a5","symbol":"POL","address":"0x0000000000000000000000000000000000001010"},{"id":"6689b757c90e45f3b3e51f34","symbol":"WPOL","address":"0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270"}],
+  "avalanche":[{"id":"6689b73ec90e45f3b3e51555","symbol":"USDC","address":"0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"},{"id":"6689b757c90e45f3b3e516f0","symbol":"USDT","address":"0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7"},{"id":"6689b73ec90e45f3b3e51560","symbol":"AVAX","address":null}],
+  "dogecoin":[{"id":"6689b73ec90e45f3b3e51563","symbol":"DOGE","address":null}],
+  "xrp":[{"id":"6689b73ec90e45f3b3e5155b","symbol":"XRP","address":null}],
+  "ton":[{"id":"6689b73ec90e45f3b3e5157f","symbol":"GRAM","address":"EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"}],
+  "cardano":[{"id":"6689b73ec90e45f3b3e5155a","symbol":"ADA","address":null}],
+  "bitcoincash":[{"id":"66bef724d014f595026946af","symbol":"BCH","address":null}]};
