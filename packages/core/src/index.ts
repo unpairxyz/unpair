@@ -10,3 +10,4 @@ export * from "./route.js";
 export * from "./middle.js";
 export * from "./places.js";
 export * from "./payout.js";
+export * from "./paid.js";

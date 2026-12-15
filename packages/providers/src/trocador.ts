@@ -150,6 +150,12 @@ export function trocador(apiKey: string, minKyc: "A" | "B" | "C" | "D" = "C", op
   return p;
 }
 
+/**
+ * No `actualOut` and no `receivedIn`. Trocador's API docs (https://trocador.app/en/docs/, method trade) give
+ * amount_from as "amount of coin to be sold" and amount_to as "amount of coin to be bought", the same words as for
+ * new_trade, and details.hashout as "hash of the payment transaction. Only available when the trade is finished".
+ * No field is said to be the deposit that arrived or the amount paid.
+ */
 function toOrder(t: TTrade): Order {
   return {
     provider: "trocador",

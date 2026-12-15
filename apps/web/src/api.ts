@@ -188,6 +188,8 @@ export interface OrderView {
   amountIn: string;
   expectedOut: string;
   actualOut?: string;
+  /** The deposit the company says it received, when it reports one. */
+  receivedIn?: string;
   payoutAddress: string;
   expiresAt?: string;
   depositTxId?: string;
@@ -206,7 +208,12 @@ export interface OrderResponse {
   routeId: string;
   updatedAt: number;
   order: OrderView;
+  /** The quote the order was made from, sealed in the token. Absent on an order made before it was kept. */
+  quoted?: QuotedView;
 }
+
+/** The quote an order or step was made from. A status read never changes it. */
+export interface QuotedView { amountIn: string; amountOut: string; rateType: "fixed" | "float" }
 
 export type RouteStatus = OrderView["status"] | "waiting_you";
 
@@ -228,7 +235,7 @@ export interface RouteOrderView {
   /** 1-based step the route is at; null when done. */
   step: number | null;
   steps: number;
-  legs: { index: number; segment: number; provider: string; name: string; from: string; to: string; amountIn: string; amountOut: string; payTo: "user" | "held" | "next"; mode?: string; order: OrderView | null }[];
+  legs: { index: number; segment: number; provider: string; name: string; from: string; to: string; amountIn: string; amountOut: string; payTo: "user" | "held" | "next"; mode?: string; order: OrderView | null; quoted?: QuotedView }[];
   deposit: { step: number; asset: string; address: string; amount: string; memo?: string; minIn?: string; expiresAt?: string } | null;
   next: { step: number; ready: boolean; amount?: string } | null;
   /**

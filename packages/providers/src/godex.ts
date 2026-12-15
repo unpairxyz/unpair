@@ -18,7 +18,9 @@ const CODE: Record<string, { coin: string; network: string }> = {
 };
 
 interface GInfo { min_amount?: string; max_amount?: string; amount?: string; rate?: string; withdrawal_fee?: string; rate_expired_at?: string; error?: string; message?: string }
-interface GTx { transaction_id: string; status: string; deposit: string; deposit_extra_id?: string | null; withdrawal: string; deposit_amount: string | number; withdrawal_amount: string | number; hash_in?: string | null; hash_out?: string | null; error?: string; message?: string }
+interface GTx { transaction_id: string; status: string; deposit: string; deposit_extra_id?: string | null; withdrawal: string; deposit_amount: string | number; withdrawal_amount: string | number; hash_in?: string | null; hash_out?: string | null; error?: string; message?: string;
+  /** From Godex's API docs: the deposit that arrived, and the amount sent for it at the same rate. "0" until known. */
+  real_deposit_amount?: string | number | null; real_withdrawal_amount?: string | number | null }
 
 /**
  * Godex, fixed rate. Quotes need no key. With a partner key (header
@@ -113,6 +115,9 @@ function why(r: { status: number; body: unknown }): string {
 }
 
 function toOrder(x: GTx): Order {
+  const real = (v: string | number | null | undefined): string | undefined => (v !== null && v !== undefined && Number(v) > 0 ? trim(Number(v)) : undefined);
+  const received = real(x.real_deposit_amount);
+  const sent = x.status === "success" ? real(x.real_withdrawal_amount) : undefined;
   return {
     provider: "godex",
     providerOrderId: x.transaction_id,
@@ -122,6 +127,8 @@ function toOrder(x: GTx): Order {
     ...(x.deposit_extra_id ? { depositMemo: x.deposit_extra_id } : {}),
     amountIn: trim(Number(x.deposit_amount)),
     expectedOut: trim(Number(x.withdrawal_amount)),
+    ...(sent ? { actualOut: sent } : {}),
+    ...(received ? { receivedIn: received } : {}),
     payoutAddress: x.withdrawal,
     ...(x.hash_in ? { depositTxId: x.hash_in } : {}),
     ...(x.hash_out ? { payoutTxId: x.hash_out } : {}),

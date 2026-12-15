@@ -98,6 +98,9 @@ export interface OneClickStatus {
     originChainTxHashes?: { hash: string; explorerUrl?: string }[];
     destinationChainTxHashes?: { hash: string; explorerUrl?: string }[];
     amountOutFormatted?: string;
+    /** From 1Click's OpenAPI (SwapDetails): what arrived at the deposit address, and the part that was swapped. */
+    depositedAmountFormatted?: string;
+    amountInFormatted?: string;
     refundReason?: string;
   };
 }
@@ -332,6 +335,7 @@ export function toOrder(s: OneClickStatus, track: Record<string, string>): Order
   const amt = (atomic: string | undefined, formatted: string | undefined, d: number): string => (formatted ?? (atomic && d > 0 ? fromAtomic(atomic, d) : atomic ?? "0"));
   const deposit = s.swapDetails?.originChainTxHashes?.[0]?.hash;
   const payout = s.swapDetails?.destinationChainTxHashes?.[0]?.hash;
+  const received = [s.swapDetails?.depositedAmountFormatted, s.swapDetails?.amountInFormatted].find((v) => typeof v === "string" && Number(v) > 0);
   return {
     provider: "oneclick",
     providerOrderId: track["depositAddress"] ?? qr.quote.depositAddress ?? "",
@@ -342,6 +346,7 @@ export function toOrder(s: OneClickStatus, track: Record<string, string>): Order
     amountIn: amt(qr.quote.amountIn, qr.quote.amountInFormatted, fromDecimals),
     expectedOut: amt(qr.quote.amountOut, qr.quote.amountOutFormatted, toDecimals),
     ...(s.status === "SUCCESS" && s.swapDetails?.amountOutFormatted ? { actualOut: s.swapDetails.amountOutFormatted } : {}),
+    ...(received ? { receivedIn: received } : {}),
     payoutAddress: qr.quoteRequest.recipient,
     ...(qr.quote.deadline ? { expiresAt: qr.quote.deadline } : {}),
     ...(deposit ? { depositTxId: deposit } : {}),

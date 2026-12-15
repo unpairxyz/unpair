@@ -508,3 +508,19 @@ describe("address errors name their field", () => {
     expect(done.addresses.refunds["zec"]).toBe(T1);
   });
 });
+
+describe("the quote of each step", () => {
+  it("keeps the quote each order was made from, and a status read does not change it", async () => {
+    const one = fake("oneclick");
+    const exo = fake("exolix");
+    const rec = await startRoute(r5(), r5Addr, [one.p, exo.p]);
+    // 1Click pays the exchange an exact amount: its quote is that amount, for the input 1Click asked.
+    expect(rec.legs[0]!.quoted).toEqual({ amountIn: "5000", amountOut: "0.06", rateType: "float" });
+    expect(rec.legs[1]!.quoted).toEqual({ amountIn: "0.06", amountOut: "7.9", rateType: "float" });
+    exo.state.status = "done";
+    exo.state.actualOut = "7.8";
+    const { rec: fresh } = await refreshRoute(rec, [one.p, exo.p], Date.now() + 60_000);
+    expect(fresh.legs[1]!.order?.actualOut).toBe("7.8");
+    expect(fresh.legs[1]!.quoted).toEqual({ amountIn: "0.06", amountOut: "7.9", rateType: "float" });
+  });
+});

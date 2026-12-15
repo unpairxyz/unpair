@@ -166,11 +166,13 @@ describe("Beluga with a partner key", () => {
     const o = await make().order!({ id: "N-fKOUCIhMkd", amountIn: "0.05", expectedOut: "6.847", payout: XMR }, user);
     expect(seen[0]).toMatchObject({ url: `${BELUGA_PARTNER}/exchange/N-fKOUCIhMkd`, method: "GET" });
     headersOk(seen[0]!);
-    expect(o).toMatchObject({ status: "exchanging", providerStatus: "paying", expectedOut: "6.85", depositTxId: "txin", letter: ASC });
+    expect(o).toMatchObject({ status: "exchanging", providerStatus: "paying", expectedOut: "6.85", depositTxId: "txin", letter: ASC, receivedIn: "0.05" });
     mock(() => ({ body: orderBody({ state: "completed", outTxid: "txout", outAmount: 6.9, letter: { ready: true, asc: "<script>" } }) }));
     const done = await make().order!({ id: "N-fKOUCIhMkd", amountIn: "0.05", expectedOut: "6.847", payout: XMR }, user);
     expect(done).toMatchObject({ status: "done", actualOut: "6.9", payoutTxId: "txout", payoutAddress: XMR, amountIn: "0.05" });
     expect(done.letter).toBeUndefined();
+    // No deposit amount in the answer: not known, and `amount` (asked for) is not taken as received.
+    expect(done.receivedIn).toBeUndefined();
   });
 
   it("reads the field names in Beluga's integrator docs: inTx, outTx, amountOut", async () => {

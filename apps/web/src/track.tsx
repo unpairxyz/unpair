@@ -17,6 +17,7 @@ import { PollGuard, isBusy, nextWait } from "./poll";
 import { PhoneLink } from "./phone";
 import { changeOf, fieldFor, fieldView, helpOf, type ServerError } from "./fields";
 import { PAYOUT_CHANGED, changePaysYou } from "./payout";
+import { PaidNote, paidLine } from "./paid";
 import { SAME_WINDOW, WINDOWS, eventUid, firstAmount, firstTime, icsText, pickTime, roundDown } from "./suggest";
 
 function useNow(ms = 1000): number {
@@ -492,6 +493,7 @@ export function OrderTrack({ token, assets, onLeave }: { token: string; assets: 
       {lane}
       {poll.foreign && open1 && <Foreign to={ord.payoutAddress} onKeep={poll.keep} />}
       <Hero from={o.from} to={o.to} out={ord.actualOut ?? ord.expectedOut} done={ord.status === "done"} assets={assets} />
+      <PaidNote lines={[paidLine(ord, o.quoted, o.from, o.to)]} />
       {bad && <div className="note-row" role="alert"><span className="ico bad"><TriangleAlert size={20} aria-hidden="true" /></span><span className="main"><b>{BAD_WORDS[ord.status]}</b>{ord.trackUrl && <a className="s link" href={ord.trackUrl} target="_blank" rel="noreferrer noopener">Open the tracking page</a>}</span></div>}
       <Stepper nodes={nodes} />
       {error && <p className="err">Last check failed: {error}</p>}
@@ -634,6 +636,7 @@ export function RouteTrack({ token, assets, sites = {}, onLeave }: { token: stri
           <p className="hero-l">Part 2 gets a new price when you start it.</p>
         </section>
       ) : <Hero from={r.from} to={r.to} out={routeOut(r)} done={r.status === "done"} assets={assets} />}
+      <PaidNote lines={r.legs.map((l) => paidLine(l.order, l.quoted, l.from, l.to, `${parts ? "Part" : "Step"} ${l.index + 1}, ${shortName(l.name)}`))} />
       {bad && <div className="note-row" role="alert"><span className="ico bad"><TriangleAlert size={20} aria-hidden="true" /></span><span className="main"><b>{r.status === "action_required" ? BAD_WORDS["action_required"] : "Do not send anything to this route now."}</b><span className="s">If you already sent, open each step's tracking page in Details.</span></span></div>}
       <Stepper nodes={routeNodes(r)} />
       {later && (

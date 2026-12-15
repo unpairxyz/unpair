@@ -16,6 +16,10 @@ describe("labelOf", () => {
     expect(labelOf(route("e", { kind: "R9", legs: [leg("eigenwallet", "eigenwallet", { via: "a.club" })] } as never), 3)).toEqual({ name: "Atomic swap", sub: "a.club +2" });
     expect(labelOf(route("t", { kind: "R5", name: "Two Doors", legs: [leg("oneclick", "1Click (NEAR Intents)"), leg("exolix", "Exolix")] } as never))).toEqual({ name: "Two Doors", sub: "1Click + Exolix" });
   });
+  it("tells a fixed-rate route from the floating one of the same company", () => {
+    expect(labelOf(route("exolix:fixed", { legs: [leg("exolix", "Exolix", { rateType: "fixed" })] } as never))).toEqual({ name: "Exolix", sub: "Fixed rate" });
+    expect(labelOf(route("exolix", { legs: [leg("exolix", "Exolix", { rateType: "float" })] } as never))).toEqual({ name: "Exolix", sub: "" });
+  });
 });
 
 describe("tagsOf", () => {

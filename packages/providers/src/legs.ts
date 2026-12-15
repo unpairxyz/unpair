@@ -66,7 +66,11 @@ export class LegCache {
       const qs = await e.value.catch(() => null);
       if (!qs) continue;
       if (e.amount === amount) return qs;
-      // Each quote must scale and take the new amount; else it is asked again at its own amount.
+      // Each quote must scale and take the new amount; else it is asked again at its own amount. A fixed quote next to
+      // float ones from the same call (Exolix gives both) is a price for its own amount only: it is left out, and the
+      // float ones scale. Every float one must scale, so a set from Trocador is still asked again.
+      const floats = qs.filter((q) => q.rateType === "float");
+      if (floats.length > 0 && floats.length < qs.length && floats.every((q) => rescalable(q) && inLimits(q, amountIn))) return floats.map((q) => rescale(q, amountIn));
       if (qs.every((q) => rescalable(q) && inLimits(q, amountIn))) return qs.map((q) => rescale(q, amountIn));
     }
     const value = fetcher();

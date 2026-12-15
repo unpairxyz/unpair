@@ -24,6 +24,15 @@ describe("rescale", () => {
 });
 
 describe("LegCache", () => {
+  it("scales the float quote of a near amount and leaves out the fixed one asked with it", async () => {
+    const c = new LegCache();
+    let n = 0;
+    const f = async () => { n++; return [q(), q({ routeId: "exolix:fixed", rateType: "fixed", amountOut: "1.95" })]; };
+    expect(await c.get("exolix", "xmr", "eth", "10", f)).toHaveLength(2);
+    const near = await c.get("exolix", "xmr", "eth", "10.1", f);
+    expect(n).toBe(1);
+    expect(near.map((x) => [x.routeId, x.amountOut])).toEqual([["exolix", "2.02"]]);
+  });
   it("asks once for the same leg while the first ask is on its way", async () => {
     const c = new LegCache();
     let n = 0;

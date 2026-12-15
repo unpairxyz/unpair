@@ -168,7 +168,7 @@ interface RelayRequest {
   status: string;
   recipient?: string;
   depositAddress?: { address: string; depositTxHash?: string | null };
-  data?: { refundFailReason?: string | null; outTxs?: { txHash?: string; hash?: string }[]; metadata?: { currencyOut?: { amountFormatted?: string } } };
+  data?: { refundFailReason?: string | null; outTxs?: { txHash?: string; hash?: string }[]; metadata?: { currencyIn?: { amountFormatted?: string }; currencyOut?: { amountFormatted?: string } } };
 }
 
 export interface RelayProvider extends Provider {
@@ -357,12 +357,14 @@ export function relay(apiKey?: string, now: () => number = Date.now): RelayProvi
         const deposit = top.depositAddress?.depositTxHash ?? undefined;
         const payout = top.data?.outTxs?.[0]?.txHash ?? top.data?.outTxs?.[0]?.hash;
         const got = top.data?.metadata?.currencyOut?.amountFormatted;
+        const sent = top.data?.metadata?.currencyIn?.amountFormatted;
         return {
           ...base,
           providerOrderId: top.id || base.providerOrderId,
           status: status(top.status, !!top.data?.refundFailReason),
           providerStatus: top.status,
           ...(top.status === "success" && got ? { actualOut: got } : {}),
+          ...(top.status === "success" && sent && Number(sent) > 0 ? { receivedIn: sent } : {}),
           ...(deposit ? { depositTxId: deposit } : {}),
           ...(payout ? { payoutTxId: payout } : {}),
         };

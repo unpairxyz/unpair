@@ -275,14 +275,17 @@ describe("Relay orders", () => {
     const o = await relay(undefined, () => NOW).order(track);
     expect(calls[0]?.url).toBe(`${RELAY_BASE}/intents/status/v3?requestId=0xreq1`);
     expect(o).toMatchObject({ status: "done", providerStatus: "success", depositTxId: "0xin", payoutTxId: "sigout", depositAddress: DEP["evm"], payoutAddress: SOL_PAYOUT, expectedOut: "0.418072115" });
+    // Without a key the status gives no amounts: nothing to compare.
+    expect(o.actualOut).toBeUndefined();
+    expect(o.receivedIn).toBeUndefined();
   });
 
   it("reads the status by deposit address with a key, so a new request id is found", async () => {
-    const calls = fakeRelay({ requests: { requests: [{ id: "0xreq2", status: "success", depositAddress: { address: DEP["evm"], depositTxHash: "0xdep" }, data: { outTxs: [{ txHash: "sigpay" }], metadata: { currencyOut: { amountFormatted: "0.41" } } } }] } });
+    const calls = fakeRelay({ requests: { requests: [{ id: "0xreq2", status: "success", depositAddress: { address: DEP["evm"], depositTxHash: "0xdep" }, data: { outTxs: [{ txHash: "sigpay" }], metadata: { currencyIn: { amountFormatted: "25.5" }, currencyOut: { amountFormatted: "0.41" } } } }] } });
     const o = await relay("k", () => NOW).order(track);
     expect(calls[0]?.url).toBe(`${RELAY_BASE}/requests/v3?depositAddress=${DEP["evm"]}&sortBy=updatedAt&sortDirection=desc&limit=5`);
     expect(calls[0]?.headers["x-api-key"]).toBe("k");
-    expect(o).toMatchObject({ providerOrderId: "0xreq2", status: "done", actualOut: "0.41", depositTxId: "0xdep", payoutTxId: "sigpay" });
+    expect(o).toMatchObject({ providerOrderId: "0xreq2", status: "done", actualOut: "0.41", receivedIn: "25.5", depositTxId: "0xdep", payoutTxId: "sigpay" });
     fakeRelay({ requests: { requests: [] } });
     expect((await relay("k", () => NOW).order(track)).status).toBe("waiting_deposit");
   });

@@ -59,7 +59,13 @@ export interface Order {
   /** Decimal strings in the asset's unit. */
   amountIn: string;
   expectedOut: string;
+  /** What the company says it sent, once it paid. Absent when the company does not report it. */
   actualOut?: string;
+  /**
+   * The deposit the company says it received, in the `from` unit. Set only by adapters whose company reports the real
+   * amount that arrived (not the amount asked for). Absent means not known.
+   */
+  receivedIn?: string;
   /** Set when any deposit of at least this much is swapped (1Click flexible input). */
   minIn?: string;
   payoutAddress: string;

@@ -1,6 +1,6 @@
 import {
   PAYS_SHIELDED_ZEC, TAKES_REFUND, asset, floorTo, heldFee, operatorName,
-  type ProviderId, type Quote, type Route, type RouteKind,
+  type ProviderId, type Quote, type Quoted, type Route, type RouteKind,
 } from "@unpair/core";
 import { checkAddress } from "./address.js";
 import { checkMemo, fieldKey, firstFieldProblem, needsOfLegs, type AddressNeeds } from "./fields.js";
@@ -54,6 +54,11 @@ export interface LegOrder {
   mode?: "exact_in" | "exact_out" | "flex_in";
   /** Set once the order exists. */
   order?: Order;
+  /**
+   * The quote this step's order was made from, set once with the order and never changed by a status read: the page
+   * and the payout counts compare the company's payment with it.
+   */
+  quoted?: Quoted;
   /** When the order was last read from the provider (ms). */
   checkedAt?: number;
   /** When the order was first read as ended ("expired"), in ms. */
@@ -300,7 +305,11 @@ export async function runSegment(rec: RouteOrder, seg: number, quotes: Quote[], 
     // A quote's time is a typical one, not the longest, and some are fixed numbers (Exolix says 20 minutes, while 10
     // Monero confirmations alone take about 20). So the pay time is never less than PAY_ETA_MS.
     const sendBy = !last && downstreamBy !== undefined ? downstreamBy - Math.max(q.etaMinutes ? q.etaMinutes * 60_000 : 0, PAY_ETA_MS) : undefined;
-    created.unshift({ ...leg, ...(mode ? { mode } : {}), amountIn: order.amountIn, amountOut: order.expectedOut, order, checkedAt: Date.now(), ...(sendBy !== undefined ? { sendBy: new Date(sendBy).toISOString() } : {}) });
+    // An exact output (1Click pays the next step) is quoted at that amount, for the input 1Click asked for.
+    const quoted: Quoted = mode === "exact_out" && req.exactOut
+      ? { amountIn: order.amountIn, amountOut: req.exactOut, rateType: q.rateType }
+      : { amountIn: q.amountIn, amountOut: q.amountOut, rateType: q.rateType };
+    created.unshift({ ...leg, ...(mode ? { mode } : {}), amountIn: order.amountIn, amountOut: order.expectedOut, order, quoted, checkedAt: Date.now(), ...(sendBy !== undefined ? { sendBy: new Date(sendBy).toISOString() } : {}) });
     downstream = order;
     downstreamBy = earliest(order.expiresAt, sendBy);
   }

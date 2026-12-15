@@ -116,6 +116,11 @@ describe("ChangeNOW with a partner key", () => {
     expect(seen[0]).toMatchObject({ url: "https://api.changenow.io/v2/exchange/by-id?id=81cc9c3a9157a6", method: "GET" });
     expect(seen[0]!.headers["x-changenow-api-key"]).toBe("k");
     expect(o).toMatchObject({ status: "done", providerStatus: "finished", amountIn: "1.5", expectedOut: "0.0105", actualOut: "0.0107", depositTxId: "in", payoutTxId: "out" });
+    // amountFrom null: the deposit that arrived is not known.
+    expect(o.receivedIn).toBeUndefined();
+    mock(() => ({ body: { id: "81cc9c3a9157a6", status: "finished", expectedAmountFrom: 1.5, amountFrom: 1.49, amountTo: 0.0104, payinAddress: "8BxDeposit", payoutAddress: BTC } }));
+    const got = await changenow("k").order!({ id: "81cc9c3a9157a6", amountIn: "1.5", expectedOut: "0.0105", payout: BTC }, user);
+    expect(got).toMatchObject({ receivedIn: "1.49", actualOut: "0.0104" });
   });
 
   it("maps every status word from its docs", () => {

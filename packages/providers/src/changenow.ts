@@ -147,6 +147,8 @@ function toOrder(x: CTx, track: Record<string, string>): Order {
   const amountIn = num(x.amountFrom) ?? num(x.expectedAmountFrom) ?? num(x.fromAmount);
   const expected = num(x.expectedAmountTo) ?? num(x.toAmount);
   const actual = st === "finished" ? num(x.amountTo) : undefined;
+  // amountFrom is the deposit that arrived (expectedAmountFrom is the amount asked for). Null until it arrives.
+  const received = num(x.amountFrom);
   return {
     provider: "changenow",
     providerOrderId: id,
@@ -157,6 +159,7 @@ function toOrder(x: CTx, track: Record<string, string>): Order {
     amountIn: amountIn !== undefined ? trim(amountIn) : track["amountIn"] ?? "",
     expectedOut: expected !== undefined ? trim(expected) : track["expectedOut"] ?? "",
     ...(actual !== undefined ? { actualOut: trim(actual) } : {}),
+    ...(received !== undefined ? { receivedIn: trim(received) } : {}),
     payoutAddress: x.payoutAddress ?? track["payout"] ?? "",
     ...(x.validUntil ? { expiresAt: x.validUntil } : {}),
     ...(x.payinHash ? { depositTxId: x.payinHash } : {}),

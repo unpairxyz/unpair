@@ -238,7 +238,7 @@ export const FACTS: Record<ProviderId, RouteFacts> = {
     custody: "transit",
     holders: ["Exolix", "The exchange Exolix passes the trade to"],
     kyc: 3,
-    kycNote: "No account. Exolix screens deposits. Exolix or the exchange it passes the trade to can hold a flagged deposit and ask for identity and source of funds.",
+    kycNote: "No account. Exolix screens deposits. Exolix or the exchange it passes the trade to can hold a flagged deposit and ask for identity and source of funds. OrangeFren reports that Exolix may give a worse rate, up to 2.5%, on deposits its AML check flags. Exolix's terms say there is no other fee during the swap.",
     canHold: true,
     dataToProvider: ["addresses", "amounts"],
     directConnection: false,
@@ -253,7 +253,8 @@ export const FACTS: Record<ProviderId, RouteFacts> = {
     tierNote: "Listed since 2018. It passes trades to other exchanges. No test swap by us yet.",
     factsReadAt: "2026-12-09",
     sources: [
-      { about: "terms, refunds, no fee beyond the rate", url: "https://exolix.com/terms", readAt: "2026-12-09" },
+      { about: "terms, refunds, no fee beyond the rate", url: "https://exolix.com/terms", readAt: "2026-12-15" },
+      { about: "report: worse rate up to 2.5% on flagged deposits", url: "https://orangefren.com/service/exolix/", readAt: "2026-12-15" },
       { about: "holds, identity checks, other exchanges, countries", url: "https://exolix.com/aml-kyc", readAt: "2026-12-09" },
       { about: "no deposit storage, since 2018", url: "https://exolix.com/faq", readAt: "2026-12-09" },
       { about: "fixed and floating rates", url: "https://exolix.com/about", readAt: "2026-12-09" },

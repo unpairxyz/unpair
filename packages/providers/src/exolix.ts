@@ -24,9 +24,16 @@ export const ZEC_T_NOTE = "Exolix pays only a t-address for ZEC. Coins at a t-ad
 interface XRate { fromAmount: number; toAmount: number; message?: string | null; minAmount?: number; maxAmount?: number }
 interface XTx { id: string; amount: number; amountTo: number; status: string; depositAddress: string; depositExtraId?: string | null; withdrawalAddress: string; hashIn?: { hash?: string | null } | null; hashOut?: { hash?: string | null } | null; message?: string; error?: string; errors?: Record<string, string> }
 
+/** The note on the fixed-rate route: what the user gets, and what they must do for it. */
+export const FIXED_NOTE = "Fixed rate: you get the amount the order shows, not less. Send the exact amount before the order ends.";
+
 /**
- * Exolix, floating rate, pairs with XMR or ZEC on one side. Quotes and orders need no key. The fixed rate costs
- * about 5% more than the floating one, so only the floating rate is offered.
+ * Exolix, pairs with XMR or ZEC on one side. Quotes and orders need no key. Each quote asks for both rates at once:
+ * the floating rate and the fixed rate. Two routes come back, "exolix" (floating) and "exolix:fixed". The fixed rate
+ * gives less: about 2.3% less on 2026-12-15 (BTC to XMR, 0.05 BTC: floating 6.3266 XMR, fixed 6.1849 XMR). The
+ * ranking compares what the user gets, so the fixed route is picked only when it gives more.
+ * The floating price decides: if it fails, the quote fails, as before. A fixed price that fails or has no amount is
+ * left out, and the floating route stays. Both calls go through the host queue (PER_HOST) and keep its time limit.
  */
 export function exolix(): Provider {
   const p: Provider = {
@@ -38,32 +45,38 @@ export function exolix(): Provider {
       const f = CODE[req.from.id];
       const t = CODE[req.to.id];
       if (!f || !t) return [];
-      const q = new URLSearchParams({ coinFrom: f.coin, networkFrom: f.network, coinTo: t.coin, networkTo: t.network, amount: req.amountIn, rateType: "float" });
-      const url = `${BASE}/rate?${q}`;
-      const r = await getJson<XRate>(url);
-      const fetchedAt = stamp();
+      const ask = (rateType: RateType) => {
+        const url = `${BASE}/rate?${new URLSearchParams({ coinFrom: f.coin, networkFrom: f.network, coinTo: t.coin, networkTo: t.network, amount: req.amountIn, rateType })}`;
+        return getJson<XRate>(url).then((r) => ({ url, r, fetchedAt: stamp() }));
+      };
+      // Both at once, so the second call adds no wait. The fixed call never fails the quote.
+      const [float, fixed] = await Promise.all([ask("float"), ask("fixed").catch(() => null)]);
+      const { r } = float;
       if (r.status === 422 && r.body?.minAmount && Number(req.amountIn) < r.body.minAmount) throw new ProviderError("exolix", `minimum ${trim(r.body.minAmount, 6)} ${req.from.symbol}`, 422);
       if (r.status === 422 && r.body?.maxAmount && Number(req.amountIn) > r.body.maxAmount) throw new ProviderError("exolix", `maximum ${trim(r.body.maxAmount, 6)} ${req.from.symbol}`, 422);
       if (r.status === 400 || r.status === 404 || r.status === 422) return [];
       if (r.status !== 200) throw new ProviderError("exolix", `rate ${r.status}: ${r.body?.message ?? ""}`, r.status);
       if (!r.body.toAmount) return [];
-      return [{
-        routeId: "exolix",
+      const one = (rateType: RateType, x: { url: string; r: { body: XRate }; fetchedAt: string }): Quote => ({
+        routeId: rateType === "fixed" ? "exolix:fixed" : "exolix",
         provider: "exolix",
         from: req.from,
         to: req.to,
         amountIn: req.amountIn,
-        amountOut: trim(r.body.toAmount),
+        amountOut: trim(x.r.body.toAmount),
         etaMinutes: 20,
-        sourceEndpoint: endpoint("GET", url),
-        fetchedAt,
-        rateType: "float",
-        ...(r.body.minAmount ? { minIn: trim(r.body.minAmount) } : {}),
-        ...(r.body.maxAmount ? { maxIn: trim(r.body.maxAmount) } : {}),
-        ref: { coinFrom: f.coin, networkFrom: f.network, coinTo: t.coin, networkTo: t.network },
-        facts: FACTS.exolix,
-        notes: req.to.id === "zec" ? [ZEC_T_NOTE] : [],
-      }];
+        sourceEndpoint: endpoint("GET", x.url),
+        fetchedAt: x.fetchedAt,
+        rateType,
+        ...(x.r.body.minAmount ? { minIn: trim(x.r.body.minAmount) } : {}),
+        ...(x.r.body.maxAmount ? { maxIn: trim(x.r.body.maxAmount) } : {}),
+        ref: { coinFrom: f.coin, networkFrom: f.network, coinTo: t.coin, networkTo: t.network, rateType },
+        facts: rateType === "fixed" ? { ...FACTS.exolix, rate: "fixed" } : FACTS.exolix,
+        notes: [...(rateType === "fixed" ? [FIXED_NOTE] : []), ...(req.to.id === "zec" ? [ZEC_T_NOTE] : [])],
+      });
+      const out = [one("float", float)];
+      if (fixed && fixed.r.status === 200 && typeof fixed.r.body === "object" && Number(fixed.r.body.toAmount) > 0) out.push(one("fixed", fixed));
+      return out;
     },
     async createOrder(req: OrderRequest): Promise<Order> {
       const q = req.quote;
@@ -74,17 +87,21 @@ export function exolix(): Provider {
       }
       const body: Record<string, string> = {
         coinFrom: String(q.ref["coinFrom"]), networkFrom: String(q.ref["networkFrom"]), coinTo: String(q.ref["coinTo"]), networkTo: String(q.ref["networkTo"]),
-        amount: q.amountIn, withdrawalAddress: req.payoutAddress, rateType: "float",
+        amount: q.amountIn, withdrawalAddress: req.payoutAddress, rateType: rateOf(q),
       };
       if (req.payoutMemo) body["withdrawalExtraId"] = req.payoutMemo;
       if (req.refundAddress) body["refundAddress"] = req.refundAddress;
       const r = await getJson<XTx>(`${BASE}/transactions`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body), timeoutMs: 30_000, queue: false });
       if (r.status !== 200 && r.status !== 201) throw new ProviderError("exolix", refusal(r.status, r.body), r.status);
       if (r.body.withdrawalAddress !== req.payoutAddress) throw new ProviderError("exolix", "order came back with a different payout address");
+      // The fixed route says the user gets the amount shown. An order that pays clearly less is not shown to pay: the
+      // user sends nothing, and the unpaid order ends at Exolix by itself.
+      if (rateOf(q) === "fixed" && Number(r.body.amountTo) < Number(q.amountOut) * (1 - FIXED_SLACK)) throw new ProviderError("exolix", "The fixed price fell before the order was made. Ask for prices again.");
       return toOrder(r.body);
     },
     // Amount 0 and no payout address: Exolix answers 400 JSON ("amount must be a positive number", "withdrawalAddress
-    // should not be empty") before any order exists. Read on 2026-12-10.
+    // should not be empty") before any order exists. Read on 2026-12-10. One probe for both rate types: they share the
+    // order endpoint, and the breaker counts the company, not the route.
     probeOrder: () => probePost(`${BASE}/transactions`, EXOLIX_PROBE),
     async order(track): Promise<Order> {
       const id = track["id"] ?? "";
@@ -95,6 +112,16 @@ export function exolix(): Provider {
   };
   return p;
 }
+
+type RateType = "fixed" | "float";
+
+/** The rate type of the order: the one of the quote the user picked. */
+export function rateOf(q: Pick<Quote, "rateType">): RateType {
+  return q.rateType === "fixed" ? "fixed" : "float";
+}
+
+/** A fixed order may pay this much less than the quote (rounding, a price read a few seconds later). */
+export const FIXED_SLACK = 0.005;
 
 /** The body of the Exolix probe. It can never make an order: the amount is 0 and there is no payout address. */
 export const EXOLIX_PROBE = { coinFrom: "XMR", networkFrom: "XMR", coinTo: "BTC", networkTo: "BTC", amount: "0", withdrawalAddress: "", rateType: "float" } as const;
@@ -113,6 +140,13 @@ export function refusal(status: number, body: unknown): string {
   return why ? `transactions ${status}: ${why}` : `Exolix did not take the order (HTTP ${status}) and gave no reason. Pick another route.`;
 }
 
+/**
+ * No `actualOut` and no `receivedIn`. Exolix's API v2 docs (https://exolix.com/developers, GET /transactions/{id})
+ * describe amount as "Amount sent" and amountTo as "The amount received", with the same words in the answer to
+ * POST /transactions, where both are the amounts of the order before any deposit. The docs do not say either one
+ * changes to what arrived or what was paid, and their example status answer is still "exchanging". hashOut has only
+ * hash and link. Reading amountTo as the amount paid would show about 100% for every order and hide an underpayment.
+ */
 function toOrder(x: XTx): Order {
   return {
     provider: "exolix",

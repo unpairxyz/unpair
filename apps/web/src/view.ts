@@ -17,7 +17,8 @@ export function labelOf(r: Pick<PublicRoute, "kind" | "name" | "legs">, makers =
   if (r.legs.length > 1) return { name: r.name, sub: r.legs.map((x) => shortName(x.name)).join(" + ") };
   if (!l) return { name: r.name, sub: "" };
   if (r.kind === "R9") return { name: "Atomic swap", sub: `${l.via ?? l.name}${makers > 1 ? ` +${makers - 1}` : ""}` };
-  return { name: shortName(l.name), sub: l.via ? `via ${l.via}` : "" };
+  // A company with a fixed and a floating route (Exolix) shows two rows of one name: the sub tells them apart.
+  return { name: shortName(l.name), sub: l.via ? `via ${l.via}` : l.rateType === "fixed" ? "Fixed rate" : "" };
 }
 
 /** The route's name on home: the company names in order ("1Click, then Nanswap"), not a route kind name. */

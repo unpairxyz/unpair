@@ -57,7 +57,7 @@ function fake1Click(opts: { amountOut?: string; amountIn?: string; minAmountIn?:
       return json({
         correlationId: "c1", status: "SUCCESS", updatedAt: "2026-12-03T11:20:00.000Z",
         quoteResponse: { correlationId: "c1", timestamp: "", signature: "", quoteRequest: { recipient: ORCHARD_ONLY }, quote: { amountIn: "330000", amountInFormatted: "0.0033", amountOut: "24252307", amountOutFormatted: "0.24252307", minAmountOut: "1", timeEstimate: 1, depositAddress: "bc1qdeposit" } },
-        swapDetails: { originChainTxHashes: [{ hash: "aa" }], destinationChainTxHashes: [{ hash: "bb" }], amountOutFormatted: "0.2425" },
+        swapDetails: { originChainTxHashes: [{ hash: "aa" }], destinationChainTxHashes: [{ hash: "bb" }], amountOutFormatted: "0.2425", depositedAmountFormatted: "0.0034" },
       });
     }
     return json({ message: "not found" }, 404);
@@ -234,6 +234,8 @@ describe("1Click orders", () => {
     const o = await oneclick(undefined, () => NOW).order!({ depositAddress: "bc1qdeposit", fromDecimals: "8", toDecimals: "8" }, user);
     expect(calls[0]?.url).toBe(`${ONECLICK_BASE}/status?depositAddress=bc1qdeposit`);
     expect(o).toMatchObject({ status: "done", actualOut: "0.2425", depositTxId: "aa", payoutTxId: "bb", payoutAddress: ORCHARD_ONLY });
+    // What arrived at the deposit address, as 1Click reports it: the quote is compared at that amount.
+    expect(o.receivedIn).toBe("0.0034");
   });
 
   it("maps every status", () => {

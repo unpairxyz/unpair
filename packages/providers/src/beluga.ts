@@ -359,6 +359,8 @@ function toOrder(o: POrder, track: Record<string, string>): Order {
   const inTx = [o.depositTxids?.[0], ...(typeof o.inTx === "string" ? o.inTx.split(",").map((t) => t.trim()) : [])].find(txOk);
   const outTx = [o.outTxid, o.outTx].find(txOk);
   const out = outTx ? dec(o.outAmount ?? o.amountOut) : undefined;
+  // What arrived: depositAmount, or amountIn in the integrator docs. Not `amount`, which is the amount asked for.
+  const received = dec(o.depositAmount ?? o.amountIn);
   const letter = letterOf(o);
   return {
     provider: "beluga",
@@ -369,6 +371,7 @@ function toOrder(o: POrder, track: Record<string, string>): Order {
     amountIn: dec(o.amount) ?? track["amountIn"] ?? "",
     expectedOut: dec(o.expectedOut) ?? track["expectedOut"] ?? "",
     ...(out ? { actualOut: out } : {}),
+    ...(received && Number(received) > 0 ? { receivedIn: received } : {}),
     payoutAddress: o.payoutAddress ?? track["payout"] ?? "",
     ...(o.expiresAt ? { expiresAt: o.expiresAt } : {}),
     ...(inTx ? { depositTxId: inTx } : {}),

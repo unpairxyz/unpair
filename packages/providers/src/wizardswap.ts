@@ -92,7 +92,21 @@ async function addressPattern(symbol: string): Promise<RegExp | undefined> {
   }
 }
 
+/**
+ * The deposit that arrived. WizardSwap's API page (https://www.wizardswap.io/api, "Retrieve exchange") says amount_from
+ * is the "Amount in the base currency that exactly was sent by the user", and expected_amount the amount asked for. It
+ * is read only once a deposit is seen (a status past "waiting", or tx_from), so an echo of the amount asked for on a
+ * new order is not taken as a deposit. The amount sent is not given: amount_to is the "Expected amount in quote
+ * currency that the user will receive", so it is never read as `actualOut`.
+ */
+function received(w: WEx): string | undefined {
+  if (w.status === "waiting" && !w.tx_from) return undefined;
+  const n = Number(w.amount_from);
+  return Number.isFinite(n) && n > 0 ? trim(n) : undefined;
+}
+
 function toOrder(w: WEx): Order {
+  const got = received(w);
   return {
     provider: "wizardswap",
     providerOrderId: w.id,
@@ -102,6 +116,7 @@ function toOrder(w: WEx): Order {
     ...(w.extra_id_from ? { depositMemo: w.extra_id_from } : {}),
     amountIn: trim(Number(w.expected_amount ?? w.amount_from ?? 0)),
     expectedOut: trim(Number(w.amount_to ?? 0)),
+    ...(got ? { receivedIn: got } : {}),
     payoutAddress: w.address_to ?? "",
     ...(w.tx_from ? { depositTxId: w.tx_from } : {}),
     ...(w.tx_to ? { payoutTxId: w.tx_to } : {}),
