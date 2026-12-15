@@ -25,6 +25,7 @@ import { walletsFor } from "./wallets";
 import { roundHint } from "./suggest";
 import { pageHref } from "./pages";
 import { isBusy, nextWait } from "./poll";
+import { TYPING_PAUSE_MS, keepOf, mergeKept, pageAsk, type Kept } from "./kept";
 
 // The order form, the order screens and the makers list load when they are opened: home loads first.
 const OrderForm = lazy(() => import("./form").then((m) => ({ default: m.OrderForm })));
@@ -174,12 +175,16 @@ export function App({ moved = [] }: { moved?: Omit<SavedLink, "at">[] }) {
     api.assets().then((r) => setAssets(r.assets)).catch((e: Error) => setError(e.message));
   };
   useEffect(loadMeta, []);
+  /** The page changed the pair itself (a coin from a link that is not in the list). */
+  const fixed = useRef(false);
   // A coin that is not in the list (from a link or an old visit) is changed when the list comes.
   useEffect(() => {
     if (!assets.length) return;
     const ids = assets.map((a) => a.id);
     const k = knownPair(from, to, ids);
     const p = pairFor(mode, k.from, k.to, ids);
+    // The page's own change, not the person's: the ask it makes is the page's own too.
+    if (p.from !== from || p.to !== to) fixed.current = true;
     if (p.from !== from) setFrom(p.from);
     if (p.to !== to) setTo(p.to);
   }, [assets]);
@@ -205,13 +210,28 @@ export function App({ moved = [] }: { moved?: Omit<SavedLink, "at">[] }) {
   const byTimer = useRef(false);
   /** Asks in a row that came from the timer. */
   const autos = useRef(0);
+  /**
+   * Only the person's own ask goes to Trocador: a change to the pair, the amount or a choice, or a tap on Refresh or
+   * Try again. Every other ask is the page's own and goes with auto=1, so the server does not ask Trocador: the first
+   * ask when the page opens (from a link, the last visit or the defaults), a timer, a retry after a 429, back on the
+   * tab, back from an order page, a reload. The routes of the person's own last ask are kept (see kept.ts).
+   */
+  const userAsk = useRef(false);
+  const kept = useRef<Kept | null>(null);
+  /** The pair, amount and choices of the last ask. Empty before the first one. */
+  const asked = useRef("");
   const [paused, setPaused] = useState(false);
   /** 429 answers to price asks since the last good answer. */
   const busyRuns = useRef(0);
   /** After a 429: the wait before the page asks for prices again on its own. Null after any other answer. */
   const [retryIn, setRetryIn] = useState<number | null>(null);
   useEffect(() => {
+    const key = `${from}>${to}>${amt}>${priority}>${mode}>${middle ?? ""}`;
+    const isAuto = pageAsk({ tap: userAsk.current, last: asked.current, key, pageChange: fixed.current });
+    userAsk.current = false;
+    fixed.current = false;
     if (inOrder) return;
+    asked.current = key;
     const typing = seen.current !== amt;
     seen.current = amt;
     if (!valid) { setResult(null); setBusy(false); return; }
@@ -223,18 +243,30 @@ export function App({ moved = [] }: { moved?: Omit<SavedLink, "at">[] }) {
     setError(null);
     setRetryIn(null);
     const t = setTimeout(() => {
-      api.quotes(from, to, amt, priority, mode, middle ?? undefined)
-        .then((r) => { busyRuns.current = 0; setUsdSeen((had) => keepPrices(had, r.reference)); if (mine === seq.current) { setResult(r); setGotAt(Date.now()); } })
+      api.quotes(from, to, amt, priority, mode, middle ?? undefined, isAuto)
+        .then((r) => {
+          busyRuns.current = 0;
+          setUsdSeen((had) => keepPrices(had, r.reference));
+          if (mine !== seq.current) return;
+          const now = Date.now();
+          // The person's own ask: keep its Trocador routes. The page's own ask: put them back while they last.
+          let shown = r;
+          if (isAuto) ({ res: shown, kept: kept.current } = mergeKept(r, kept.current, now));
+          else kept.current = keepOf(r, now);
+          setResult(shown);
+          setGotAt(now);
+        })
         // Never leave the old prices live under a new amount.
         .catch((e: Error) => {
           if (mine !== seq.current) return;
           setError(e.message);
           setResult(null);
+          if (!isAuto) kept.current = null;
           // Only a 429 asks again on its own. Any other error waits for "Try again", as before.
           if (isBusy(e)) { busyRuns.current += 1; setRetryIn(nextWait(BUSY_BASE_MS, busyRuns.current, e.retryAfterMs)); }
         })
         .finally(() => { if (mine === seq.current) setBusy(false); });
-    }, typing ? 350 : 0);
+    }, typing ? TYPING_PAUSE_MS : 0);
     return () => clearTimeout(t);
   }, [from, to, amt, priority, mode, middle, inOrder, nonce, valid]);
   // The switch for this answer, worked out now so the first paint already shows it. It is kept after the paint.
@@ -279,7 +311,8 @@ export function App({ moved = [] }: { moved?: Omit<SavedLink, "at">[] }) {
     document.addEventListener("visibilitychange", vis);
     return () => { clearTimeout(t); document.removeEventListener("visibilitychange", vis); };
   }, [auto, retryIn]);
-  const refresh = () => setNonce((n) => n + 1);
+  /** The person asks: Refresh, Try again. */
+  const refresh = () => { userAsk.current = true; setNonce((n) => n + 1); };
 
   // A new screen starts at its top, with the focus on it.
   useEffect(() => {
@@ -390,7 +423,7 @@ export function App({ moved = [] }: { moved?: Omit<SavedLink, "at">[] }) {
     const f = findRoute(result, screen.id);
     const sc = screen;
     body = f ? (
-      <OrderForm key={sc.id} r={f.r} q={f.q} quoteSet={result.quoteSet} assets={assets} step={sc.step} backLink={urlOf(window.location.href, HOME, pairRef.current)}
+      <OrderForm key={sc.id} r={f.r} q={f.q} quoteSet={f.r.quoteSet ?? result.quoteSet} assets={assets} step={sc.step} backLink={urlOf(window.location.href, HOME, pairRef.current)}
         onStep={(n) => go({ ...navRef.current, screen: { ...sc, step: n } })}
         onStepBack={() => back({ ...navRef.current, screen: { ...sc, step: Math.max(0, sc.step - 1) } })}
         onStepTo={(n) => {

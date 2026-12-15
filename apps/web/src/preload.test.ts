@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { preloaded } from "./api";
+import type { Priority } from "@unpair/core";
+import { preloaded, quotesPath } from "./api";
 import { memory, pairFromUrl } from "./nav";
 
 /** Run public/preload.js with a fake browser. It gives the paths it asked for. */
@@ -23,7 +24,8 @@ function pageLink(search: string, store: Record<string, string> = {}): string {
   const last = linked.from || linked.amount ? {} : memory.get();
   delete g.localStorage;
   const p = new URLSearchParams(search).get("priority");
-  return `/v1/quotes?${new URLSearchParams({ from: linked.from ?? last.from ?? "btc", to: linked.to ?? last.to ?? "xmr", amount: linked.amount ?? last.amount ?? "0.01", priority: p ?? "price" })}`;
+  // The first ask when the page opens is the page's own: auto=1, so the server does not ask Trocador.
+  return quotesPath(linked.from ?? last.from ?? "btc", linked.to ?? last.to ?? "xmr", linked.amount ?? last.amount ?? "0.01", (p ?? "price") as Priority, "now", undefined, true);
 }
 
 describe("preload.js: the first calls start before the page's code", () => {
@@ -32,6 +34,9 @@ describe("preload.js: the first calls start before the page's code", () => {
     for (const [s, store] of [["", {}], ["?from=xmr&to=btc&amount=2", {}], ["?from=ltc", kept], ["?to=btc", {}], ["", kept], ["?amount=3", kept], ["?from=btc&to=xmr&amount=1,5", {}], ["?from=btc&to=xmr&priority=speed", {}]] as const) {
       expect(run(s, store), s).toEqual(["/v1/config", "/v1/assets", pageLink(s, store)]);
     }
+  });
+  it("asks with auto=1: opening the page is not the person's ask", () => {
+    for (const s of ["", "?from=btc&to=xmr&amount=2"]) expect(run(s)[2], s).toMatch(/&auto=1$/);
   });
   it("asks for no prices on an order page or for Swap in 2 parts", () => {
     expect(run("", {}, "#route=abc")).toEqual(["/v1/config", "/v1/assets"]);

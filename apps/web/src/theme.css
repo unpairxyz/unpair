@@ -204,7 +204,7 @@ details.fold > summary:hover .chev { color: var(--tx); }
 .tag.pick { background: var(--ac-soft); color: var(--ac-tx); }
 .tag.alt { background: color-mix(in srgb, var(--split) 16%, transparent); color: var(--split-tx); }
 .tag.new { background: var(--new-bg); color: var(--new-tx); }
-.tag.old, .tag.q { background: var(--s3); color: var(--tx); }
+.tag.old, .tag.q, .tag.age { background: var(--s3); color: var(--tx); }
 
 /* Home route zone */
 /* The notice on home: one calm line and one action, in the tone of a note row. It sits above the swap, so it stays short. */

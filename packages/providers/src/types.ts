@@ -13,6 +13,11 @@ export interface QuoteRequest {
   /** Decimal string in `from`'s unit. */
   amountIn: string;
   user: UserContext;
+  /**
+   * The price is for the next step of a swap in progress, not for the home page. A company with a call limit
+   * (Trocador) gives it a turn that home page prices cannot use.
+   */
+  forOrder?: true;
 }
 
 export interface OrderRequest {
@@ -67,6 +72,19 @@ export interface Order {
   trackUrl?: string;
   /** The company's PGP signed letter for this order (Beluga), as the text of an .asc file. */
   letter?: string;
+  /**
+   * The company's own status word is a final one, though `status` is not (Trocador "halted" is action_required: the
+   * user must contact support). The order is not read again.
+   */
+  final?: true;
+}
+
+/** Statuses after which an order is not read again, except an expired order that can still get a late deposit. */
+export const SETTLED_STATUSES: readonly OrderStatus[] = ["done", "expired", "failed", "refunded"];
+
+/** The order has ended: no more status reads at its company (see the late reads of an expired order). */
+export function isFinal(o: Pick<Order, "status" | "final">): boolean {
+  return o.final === true || SETTLED_STATUSES.includes(o.status);
 }
 
 export interface Provider {
@@ -254,7 +272,7 @@ const gate = new HostGate();
 /** The user agent of every call to a company: who we are, and no detail of the user. */
 export const USER_AGENT = "unpair (+https://unpair.xyz)";
 
-export async function getJson<T>(url: string, init: RequestInit & { timeoutMs?: number; queue?: boolean } = {}): Promise<{ status: number; body: T }> {
+export async function getJson<T>(url: string, init: RequestInit & { timeoutMs?: number; queue?: boolean } = {}): Promise<{ status: number; body: T; headers?: Headers }> {
   const { timeoutMs, queue, ...rest } = init;
   // The time limit covers the wait for a turn at the host too.
   const ctl = new AbortController();
@@ -281,7 +299,7 @@ export async function getJson<T>(url: string, init: RequestInit & { timeoutMs?: 
     } catch {
       body = text as unknown as T;
     }
-    return { status: r.status, body };
+    return { status: r.status, body, ...(r.headers ? { headers: r.headers } : {}) };
   } finally {
     clearTimeout(t);
     leave();

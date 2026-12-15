@@ -43,6 +43,7 @@
     if (from === to || !(Number(amount) > 0)) return;
     var pr = q.get("priority");
     var priority = pr === "speed" || pr === "trust" || pr === "privacy" ? pr : "price";
-    get("/v1/quotes?" + new URLSearchParams({ from: from, to: to, amount: amount, priority: priority }));
+    // The page's own first ask, not the person's: auto=1, so the server does not ask Trocador (see src/App.tsx).
+    get("/v1/quotes?" + new URLSearchParams({ from: from, to: to, amount: amount, priority: priority, auto: "1" }));
   } catch (e) { /* the page asks by itself */ }
 })();

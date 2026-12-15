@@ -145,7 +145,7 @@ export function Detail({ res, routeId, assets, cfg, onBack, backLabel, onUse, on
   const label = labelOf(r);
   const altIds = res.pick?.alternative ? [res.pick.alternative.routeId] : [];
   const now = Date.now();
-  const tags = tagsOf(r, altIds, now).filter(([k]) => k === "new" || k === "old");
+  const tags = tagsOf(r, altIds, now).filter(([k]) => k === "new" || k === "old" || k === "age");
   const oldFacts = tags.some(([k]) => k === "old") ? staleFacts(r, now) : [];
   const isAlt = altIds.includes(r.routeId);
   const ref = res.reference[r.to.reference];

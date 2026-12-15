@@ -4,6 +4,7 @@ import {
 } from "@unpair/core";
 
 export { SHORT_WINDOW_IDS, takesAnyAmount };
+import { onDemandOnly } from "./demand.js";
 import { LegCache } from "./legs.js";
 import type { QuoteFailure } from "./registry.js";
 import type { Provider, QuoteRequest, UserContext } from "./types.js";
@@ -298,8 +299,9 @@ function early(t: Template, amountIn: string, ctx: Ctx): void {
   if (!(est > 0)) return;
   const amount = floorTo(est, Math.min(m.decimals, 8));
   const paidByBefore = !t.held.includes(0);
+  // A guess at a later step is not a person's ask: a company that wants only real demand (Trocador) is not asked.
   for (const p of ctx.exchanges) {
-    if (NEVER_A_LEG.includes(p.id) || !p.supports(m, b) || (paidByBefore && (SHORT_WINDOW_IDS.includes(p.id) || p.facts.rate === "fixed"))) continue;
+    if (onDemandOnly(p.id) || NEVER_A_LEG.includes(p.id) || !p.supports(m, b) || (paidByBefore && (SHORT_WINDOW_IDS.includes(p.id) || p.facts.rate === "fixed"))) continue;
     ctx.legs.get(p.id, m.id, b.id, amount, () => p.quote({ from: m, to: b, amountIn: amount, user: NO_USER })).catch(() => {});
   }
 }
@@ -332,7 +334,10 @@ async function runTemplate(t: Template, amountIn: string, ctx: Ctx): Promise<Rou
     // The step before pays this exchange's deposit straight: only a float rate with a long enough window.
     const paidByBefore = (p: Provider): boolean => i > 0 && p.id !== "oneclick" && !t.held.includes(i - 1);
     // A deposit paid by the step before needs a float rate: a company that quotes only a fixed rate is not asked.
-    const able = who(i).filter((p) => !NEVER_A_LEG.includes(p.id) && p.supports(from, to) && !(paidByBefore(p) && (SHORT_WINDOW_IDS.includes(p.id) || p.facts.rate === "fixed")));
+    // A company that wants only real demand (Trocador) gets one price call for each ask of the person: the one-step
+    // price, or in Swap in 2 parts part 1, at the amount the person typed. Never a step at an amount we work out.
+    const askable = (p: Provider): boolean => !onDemandOnly(p.id) || (t.kind === "R2" && i === 0);
+    const able = who(i).filter((p) => askable(p) && !NEVER_A_LEG.includes(p.id) && p.supports(from, to) && !(paidByBefore(p) && (SHORT_WINDOW_IDS.includes(p.id) || p.facts.rate === "fixed")));
     const next: Quote[][] = [];
     /** Asks still on their way, per provider. */
     const late = new Map<ProviderId, number>();
@@ -437,7 +442,8 @@ async function split(list: Provider[], req: QuoteRequest, fullP: Promise<Route[]
   const { sizes, kept } = splitSizes(Number(req.amountIn));
   if (sizes.length < 2) return null;
   const now = opts.now ?? Date.now();
-  const able = list.filter((p) => !NEVER_A_LEG.includes(p.id) && p.supports(req.from, req.to));
+  // Slices at sizes the person did not ask for: not for a company that wants only real demand (Trocador).
+  const able = list.filter((p) => !NEVER_A_LEG.includes(p.id) && !onDemandOnly(p.id) && p.supports(req.from, req.to));
   const bySize = new Map<string, Route[]>();
   let done = false;
   const asks = [...new Set(sizes)].map(async (size) => {
@@ -583,11 +589,12 @@ interface WideRun {
 
 /** Start the wide search. It shares the leg cache and the time limit of `base`, with its own call count. */
 function wideSearch(req: QuoteRequest, base: Ctx, shorter: Promise<Route[]>, reference: ComposeOptions["reference"], maxCalls: number): WideRun {
+  // Many calls for one ask, and late answers only fill the leg cache: not for a company that wants only real demand.
   const ctx: Ctx = {
-    oneclick: base.oneclick, exchanges: base.exchanges, failures: [], legs: base.legs, calls: { used: 0, max: maxCalls },
+    oneclick: base.oneclick, exchanges: base.exchanges.filter((p) => !onDemandOnly(p.id)), failures: [], legs: base.legs, calls: { used: 0, max: maxCalls },
     ...(base.deadline !== undefined ? { deadline: base.deadline } : {}),
   };
-  const providers = [...(base.oneclick ? [base.oneclick] : []), ...base.exchanges];
+  const providers = [...(base.oneclick ? [base.oneclick] : []), ...ctx.exchanges];
   const middles = wideMiddles(req.from, req.to, providers);
   const stats: WideStats = { calls: 0, middles, three: [] };
   const found: Route[] = [];

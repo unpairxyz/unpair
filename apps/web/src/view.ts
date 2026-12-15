@@ -1,4 +1,5 @@
 import type { Asset } from "@unpair/core";
+import { keptTag } from "./kept";
 import type { MakerView, OrderView, OrderableResponse, PublicQuote, PublicRoute, PublicRouteLeg, QuotesResponse, RouteOrderView } from "./api";
 import { longDate } from "./format";
 import { listOf, type Item } from "./list";
@@ -26,7 +27,7 @@ export function homeName(r: Pick<PublicRoute, "kind" | "name" | "legs">): string
   return names.every((n) => n === names[0]) ? `${names[0]}, 2 swaps` : names.join(", then ");
 }
 
-export type TagKind = "pick" | "alt" | "new" | "old" | "q";
+export type TagKind = "pick" | "alt" | "new" | "old" | "q" | "age";
 
 /** The tag on a route whose facts we read more than STALE_DAYS ago. Same limit as FACTS_STALE_DAYS in core. */
 export const OLD_TAG = "Terms not checked lately";
@@ -55,7 +56,7 @@ export const staleLine = (x: StaleFacts): string => `We last read ${x.name}'s te
  * The tags of a route. First its place: Not picked, Picked or Alternative. Then New service and OLD_TAG (facts read over 30 days ago),
  * which never hide. OLD_TAG shows only when the server says so and a company on the route has a read date over 30 days old.
  */
-export function tagsOf(r: Pick<PublicRoute, "routeId" | "pick" | "badges" | "factsStale" | "quarantine" | "legs"> & { orderNote?: string | undefined }, altIds: string[], now = Date.now()): [TagKind, string][] {
+export function tagsOf(r: Pick<PublicRoute, "routeId" | "pick" | "badges" | "factsStale" | "quarantine" | "legs"> & { orderNote?: string | undefined; keptAt?: string | undefined }, altIds: string[], now = Date.now()): [TagKind, string][] {
   const out: [TagKind, string][] = [];
   if (r.orderNote) out.push(["q", NOT_TAKING_TAG]);
   else if (r.quarantine) out.push(["q", "Not picked"]);
@@ -63,6 +64,8 @@ export function tagsOf(r: Pick<PublicRoute, "routeId" | "pick" | "badges" | "fac
   else if (altIds.includes(r.routeId)) out.push(["alt", "Alternative"]);
   if (r.badges.includes("New service")) out.push(["new", "New service"]);
   if (r.factsStale && staleFacts(r, now).length > 0) out.push(["old", OLD_TAG]);
+  // A price kept from the person's own last ask (Trocador): never shown as new.
+  if (r.keptAt) out.push(["age", keptTag(r.keptAt, now)]);
   return out;
 }
 

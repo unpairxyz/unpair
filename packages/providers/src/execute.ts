@@ -5,7 +5,8 @@ import {
 import { checkAddress } from "./address.js";
 import { checkMemo, fieldKey, firstFieldProblem, needsOfLegs, type AddressNeeds } from "./fields.js";
 import { NO_USER, takesAnyAmount } from "./compose.js";
-import { ProviderError, type Order, type OrderRequest, type OrderStatus, type Provider } from "./types.js";
+import { readGapOf } from "./demand.js";
+import { ProviderError, isFinal, type Order, type OrderRequest, type OrderStatus, type Provider } from "./types.js";
 
 /**
  * Orders for a route with more than one step. We never hold a coin: each
@@ -368,7 +369,7 @@ export async function resumeRoute(before: RouteOrder, list: Provider[], amount?:
     if (!p) throw new RouteOrderError(`${leg.name} is not available now.`, []);
     let qs: Quote[];
     try {
-      qs = await p.quote({ from: asset(leg.from), to: asset(leg.to), amountIn: amt, user: NO_USER });
+      qs = await p.quote({ from: asset(leg.from), to: asset(leg.to), amountIn: amt, user: NO_USER, forOrder: true });
     } catch (e) {
       throw new RouteOrderError(`${leg.name}: ${e instanceof Error ? e.message : String(e)}`, []);
     }
@@ -441,11 +442,17 @@ export function lateLeg(rec: RouteOrder, l: LegOrder, now = Date.now()): boolean
   return now - (l.endedAt ?? l.checkedAt ?? 0) < LATE_GRACE_MS;
 }
 
-/** Read each open order again, at most every `minGapMs`. A failed read keeps the last state. */
-export async function refreshRoute(rec: RouteOrder, list: Provider[], now = Date.now(), minGapMs = 5_000): Promise<{ rec: RouteOrder; changed: boolean }> {
+/**
+ * Read each open order again, at most every `minGapMs`, or the company's own gap when that is longer (Trocador: 2
+ * minutes, see READ_GAPS), on a resume too. A failed read keeps the last state. `may`: a last check by the caller,
+ * with the gap for that leg (the server keeps the time of each read in memory, as an old token carries an old time).
+ */
+export async function refreshRoute(rec: RouteOrder, list: Provider[], now = Date.now(), minGapMs = 5_000, may?: (l: LegOrder, gapMs: number) => boolean): Promise<{ rec: RouteOrder; changed: boolean }> {
   let changed = false;
   const legs = await Promise.all(rec.legs.map(async (l) => {
-    if (!l.order || (SETTLED.includes(l.order.status) && !lateLeg(rec, l, now)) || now - (l.checkedAt ?? 0) < minGapMs) return l;
+    const gap = readGapOf(l.provider, minGapMs);
+    if (!l.order || (isFinal(l.order) && !lateLeg(rec, l, now)) || now - (l.checkedAt ?? 0) < gap) return l;
+    if (may && !may(l, gap)) return l;
     const p = list.find((x) => x.id === l.provider);
     if (!p?.order) return l;
     try {

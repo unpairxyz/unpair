@@ -129,6 +129,10 @@ export interface PublicRoute {
   orderNote?: string;
   pick?: boolean;
   part?: { index: number; of: number };
+  /** Set by the page on a route kept from the person's own last ask (see kept.ts): the answer it came from, for its order. */
+  quoteSet?: string;
+  /** Set by the page on a kept route: when its price was read. */
+  keptAt?: string;
 }
 
 export interface SplitPlanView {
@@ -471,6 +475,11 @@ export interface OrderableResponse { at: string; providers: Partial<Record<Publi
 /** The order check before the address form may take this long. After that the form opens as before. */
 export const ORDERABLE_TIME_LIMIT_MS = 4_000;
 
+/** The path of a price ask. */
+export function quotesPath(from: string, to: string, amount: string, priority: Priority, mode: "now" | "parts", middle?: Middle, auto = false): string {
+  return `/v1/quotes?${new URLSearchParams({ from, to, amount, priority, ...(mode === "parts" ? { mode, ...(middle ? { middle } : {}) } : {}), ...(auto ? { auto: "1" } : {}) })}`;
+}
+
 export const api = {
   /** Just before the address form: do these companies take orders from us now? */
   orderable: (providers: string[]) =>
@@ -478,10 +487,13 @@ export const api = {
   config: () => call<ConfigResponse>("/v1/config"),
   makers: () => call<MakersResponse>("/v1/makers"),
   assets: () => call<{ assets: Asset[] }>("/v1/assets"),
-  /** Fails with SLOW_QUOTES after QUOTES_TIME_LIMIT_MS. */
-  quotes: (from: string, to: string, amount: string, priority: Priority, mode: "now" | "parts", middle?: Middle) =>
+  /**
+   * Fails with SLOW_QUOTES after QUOTES_TIME_LIMIT_MS. `auto`: the page asks on its own, not the person (a timer, a
+   * retry, back on the tab). The server then skips the companies that want only real demand (Trocador).
+   */
+  quotes: (from: string, to: string, amount: string, priority: Priority, mode: "now" | "parts", middle?: Middle, auto = false) =>
     withTimeLimit(QUOTES_TIME_LIMIT_MS, (signal) =>
-      call<QuotesResponse>(`/v1/quotes?${new URLSearchParams({ from, to, amount, priority, ...(mode === "parts" ? { mode, ...(middle ? { middle } : {}) } : {}) })}`, { signal }), SLOW_QUOTES),
+      call<QuotesResponse>(quotesPath(from, to, amount, priority, mode, middle, auto), { signal }), SLOW_QUOTES),
   createOrder: (body: { quoteSet: string; routeId: string; payoutAddress: string; refundAddress?: string; payoutMemo?: string; idempotencyKey?: string }) =>
     call<OrderResponse & { accepted: string[] }>("/v1/orders", post(body)),
   /** The token goes in the body, never in a URL, so it is not in any server log. */

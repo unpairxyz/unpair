@@ -226,7 +226,8 @@ describe("composeRoutes", () => {
     expect(r.routes.filter((x) => x.kind === "R4").map((x) => x.legs[1]?.quote.provider)).toContain("wizardswap");
   });
   it("keeps at most three routes per kind", async () => {
-    const ex = (["exolix", "wizardswap", "nanswap", "trocador"] as const).map((id) => fake(id, { facts: { ...FACTS[id], execution: "here" } }).p);
+    // Trocador gives no step of a route with more steps (see demand.ts), so Godex, with a float rate, takes its place.
+    const ex = (["exolix", "wizardswap", "nanswap", "godex"] as const).map((id) => fake(id, { facts: { ...FACTS[id], execution: "here", rate: "floating" } }).p);
     const r = await composeRoutes([fake("oneclick").p, ...ex], req("usdt-tron", "xmr", "5000"), []);
     expect(r.routes.filter((x) => x.kind === "R5")).toHaveLength(3);
   });

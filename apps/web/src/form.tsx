@@ -2,6 +2,7 @@ import type { Asset } from "@unpair/core";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, ClipboardPaste, ExternalLink, Info, LoaderCircle, ScanLine, TriangleAlert, X } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { api, type PublicQuote, type PublicRoute } from "./api";
+import { untilOf } from "./kept";
 import { Steps } from "./detail";
 import { amount, countdown, longDate, sig6 } from "./format";
 import { seenBy } from "./knows";
@@ -304,7 +305,8 @@ function Review({ r, q, fields, vals, quoteSet, assets, onClose, onCreated, onBa
   const sign = q?.execution === "sign" && r.legs.length === 1;
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const until = q?.validUntil ?? r.legs[0]?.validUntil;
+  // A price kept from an earlier ask (Trocador) ends sooner: only an ended price is asked for again.
+  const until = untilOf(r, q);
   const expired = until ? Date.parse(until) < now : false;
   const payoutAt = fields.find((f) => f.k === "payout");
   const same = r.from.id === r.to.id;
