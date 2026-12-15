@@ -40,8 +40,9 @@ export function houdini(key: string, secret: string, quotesPerHour = 20): Provid
     "x-user-timezone": u.timezone,
     accept: "application/json",
   });
-  // Prices are asked as the server, so Houdini gets no visitor's IP, browser or time zone from a price check.
-  // The person's own details go only with their order and its status reads.
+  // Houdini's API needs these headers on every call. Houdini told us it accepts our server's values in their place,
+  // so every call (price, order, status read, probe) is made as the server. Houdini never gets a user's IP address,
+  // browser or time zone.
   const serverUser: UserContext = { ip: "0.0.0.0", userAgent: "unpair", timezone: "UTC" };
 
   const tokenId = (a: Asset): string | undefined => HOUDINI_IDS[a.id];
@@ -102,11 +103,11 @@ export function houdini(key: string, secret: string, quotesPerHour = 20): Provid
     async createOrder(req: OrderRequest): Promise<Order> {
       // Our order call sends no payout memo or tag to Houdini. Coins sent without it to an exchange can be lost.
       if (req.payoutMemo) throw new ProviderError("houdini", "Houdini cannot send a memo or tag with the payout here");
-      // Always a fresh quote with this person's details: a shown price was asked as the server and can reach many people.
+      // Always a fresh quote for the order, asked as the server like every Houdini call.
       const from = tokenId(req.quote.from), to = tokenId(req.quote.to);
       if (!from || !to) throw new ProviderError("houdini", "pair no longer listed");
       const q = new URLSearchParams({ amount: req.quote.amountIn, from, to, types: "standard" });
-      const fresh = await getJson<{ quotes?: HQuote[]; code?: string; message?: string }>(`${BASE}/quotes?${q}`, { headers: headers(req.user), timeoutMs: 20_000, queue: false });
+      const fresh = await getJson<{ quotes?: HQuote[]; code?: string; message?: string }>(`${BASE}/quotes?${q}`, { headers: headers(serverUser), timeoutMs: 20_000, queue: false });
       const same = (fresh.body?.quotes ?? []).find((h) => h.type === "standard" && h.swap === req.quote.ref["swap"]);
       if (fresh.status !== 200 || !same) throw new ProviderError("houdini", "this route has no fresh price; go back and pick again", fresh.status);
       // Never hand out less than the person saw.
@@ -115,17 +116,17 @@ export function houdini(key: string, secret: string, quotesPerHour = 20): Provid
       const body: Record<string, string> = { quoteId, addressTo: req.payoutAddress };
       if (req.refundAddress) body["refundAddress"] = req.refundAddress;
       const r = await getJson<HOrder & { code?: string; message?: string }>(`${BASE}/exchanges`, {
-        method: "POST", headers: { ...headers(req.user), "content-type": "application/json" }, body: JSON.stringify(body), timeoutMs: 30_000, queue: false,
+        method: "POST", headers: { ...headers(serverUser), "content-type": "application/json" }, body: JSON.stringify(body), timeoutMs: 30_000, queue: false,
       });
       if (r.status !== 200 && r.status !== 201) throw new ProviderError("houdini", `exchanges ${r.status}: ${r.body?.message ?? r.body?.code ?? ""}`, r.status);
       return toOrder(r.body, req.quote.via);
     },
     // No quote id and no payout address: an exchange is made only from a quote id, so none can exist. Asked as the
-    // server, like a price: no visitor's details. A refused key answers 401 or 402, which is down.
+    // server, like every Houdini call. A refused key answers 401 or 402, which is down.
     probeOrder: () => probePost(`${BASE}/exchanges`, HOUDINI_PROBE, headers(serverUser)),
-    async order(track, user): Promise<Order> {
+    async order(track): Promise<Order> {
       const id = track["houdiniId"] ?? "";
-      const r = await getJson<HOrder & { code?: string; message?: string }>(`${BASE}/orders/${encodeURIComponent(id)}`, { headers: headers(user), queue: false });
+      const r = await getJson<HOrder & { code?: string; message?: string }>(`${BASE}/orders/${encodeURIComponent(id)}`, { headers: headers(serverUser), queue: false });
       if (r.status !== 200) throw new ProviderError("houdini", `orders ${r.status}: ${r.body?.message ?? r.body?.code ?? ""}`, r.status);
       return toOrder(r.body, r.body.swapName);
     },

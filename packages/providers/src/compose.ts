@@ -13,9 +13,10 @@ import type { Provider, QuoteRequest, UserContext } from "./types.js";
  * The route composer. One-provider quotes become R1 and R9 routes; the
  * templates below chain 1Click with an exchange that runs orders here.
  *
- * Every leg here is quoted by our server with no user context: no IP, no
- * address. Only Houdini's own one-step quotes carry the user context, because
- * its API requires it, and it is not used in any leg here.
+ * Every call to a company is made by our server with no user context: no IP,
+ * no browser, no time zone, no address. The API passes this value everywhere.
+ * Houdini's adapter sends its own fixed server values, because its API needs
+ * the headers.
  */
 export const NO_USER: UserContext = { ip: "", userAgent: "unpair", timezone: "UTC" };
 
@@ -39,7 +40,7 @@ export const PARTS_ROUTES = 8;
 export const SPLIT_FIRST_STEPS = 4;
 
 /**
- * Never a leg of a multi-step route, and never a slice of a split: Houdini needs the user's IP on each quote, and
+ * Never a leg of a multi-step route, and never a slice of a split: Houdini needs a fresh quote for each order, and
  * allows about 20 quotes an hour. LI.FI is signed in the user's own wallet, not run here, and allows 75 quotes in
  * two hours with no key.
  */

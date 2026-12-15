@@ -846,7 +846,7 @@ export function App({ moved = [] }: { moved?: Omit<SavedLink, "at">[] }) {
                 <summary className="row"><span className="main"><span className="t"><span className="name">How we score routes</span></span></span><ChevronRight className="chev" size={18} aria-hidden="true" /></summary>
                 <div className="fold-body flat">
                   <p><b>Trust</b> drops for each party that can hold your coins, for how long, for the chance it asks for ID (the KYCnot.me scale, 0 to 4), and for closed code.</p>
-                  <p><b>Privacy</b> drops for each thing the route learns about you: IP address, browser, time zone.</p>
+                  <p><b>Privacy</b> drops when a company sees your IP address because you open its site, and when a company holds your coins.</p>
                   <p><b>The percentage</b> compares what you get with a market price: the median of recent prices from several public venues, none older than 5 minutes. It includes fees and spread. Your own fee to send the coins is extra.</p>
                   <p><b>Split</b> means no swap company, and no two swap companies with one backend, sees both where your coins come from and where they go.</p>
                   <p>The terms quote each company's own terms. Nothing here is advice.</p>

@@ -24,7 +24,11 @@ export type Custody =
 /** KYCnot.me's scale: 0 never, 1 no mention, 2 rare, 3 may ask or hold mid flow, 4 mandatory. */
 export type KycLevel = 0 | 1 | 2 | 3 | 4;
 
-export type DataItem = "ip" | "user_agent" | "timezone" | "addresses" | "amounts";
+/**
+ * What a company gets from our server. The API passes no user context to any company, so no route can name the
+ * user's IP address, browser or time zone here. A company the user opens directly sees the IP: see `directConnection`.
+ */
+export type DataItem = "addresses" | "amounts";
 
 export interface RouteFacts {
   provider: ProviderId;
@@ -138,7 +142,9 @@ export const FACTS: Record<ProviderId, RouteFacts> = {
     kyc: 3,
     kycNote: "No account. The exchange behind the route screens the deposit and can hold it and ask for identity before it pays out.",
     canHold: true,
-    dataToProvider: ["ip", "user_agent", "timezone", "addresses", "amounts"],
+    // Its API needs user IP, browser and time zone headers. Houdini accepts our server's values in their place, so
+    // it gets only the addresses and amounts.
+    dataToProvider: ["addresses", "amounts"],
     directConnection: false,
     openSource: false,
     sinceYear: 2022,
@@ -155,7 +161,7 @@ export const FACTS: Record<ProviderId, RouteFacts> = {
       { about: "privacy, countries", url: "https://docs.houdini.com/overview/getting-started/privacy-and-compliance.md", readAt: "2026-12-09" },
       { about: "who holds the funds, refunds", url: "https://docs.houdini.com/partner-faqs.md", readAt: "2026-12-09" },
       { about: "exchanges it uses", url: "https://docs.houdini.com/overview/coverage-and-economy/chain-tokens-partners.md", readAt: "2026-12-09" },
-      { about: "what its API requires about the user", url: "https://docs.houdini.com/developer-hub/getting-started/authentication.md", readAt: "2026-12-09" },
+      { about: "the user headers its API asks for", url: "https://docs.houdini.com/developer-hub/getting-started/authentication.md", readAt: "2026-12-09" },
       { about: "partner income: set per agreement", url: "https://docs.houdini.com/analytics-and-settlement.md", readAt: "2026-12-09" },
     ],
     backend: "houdini",

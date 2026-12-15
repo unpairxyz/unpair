@@ -2,10 +2,9 @@
 // same link within 10 s. Nothing is stored. The quotes link must match the page's own: see src/preload.test.ts.
 (function () {
   try {
-    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     var pre = {};
     var get = function (path) {
-      var p = fetch(path, { headers: { accept: "application/json", "x-timezone": tz } });
+      var p = fetch(path, { headers: { accept: "application/json" } });
       p.catch(function () {});
       pre[path] = { at: Date.now(), p: p };
     };

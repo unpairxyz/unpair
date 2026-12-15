@@ -108,8 +108,6 @@ export function accepted(q: Quote): string[] {
   out.push(custodyDetail(f));
   out.push(f.kycNote);
   if (f.canHold) out.push(HOLD);
-  const data = f.dataToProvider.filter((d) => d !== "addresses" && d !== "amounts");
-  if (data.length > 0) out.push(`Our server sends the provider your ${data.map(label).join(", ")} with each request, because its API requires them.`);
   out.push(f.directConnection ? DIRECT : RELAYED);
   out.push(f.rate === "floating" ? FLOAT : FIXED);
   out.push(f.refundNote);
@@ -139,10 +137,6 @@ function finishDetail(f: RouteFacts): string {
   return f.kind === "atomic_swap" ? `You finish the trade in the ${f.name} app.` : `You finish the trade on ${f.name}'s website.`;
 }
 
-function label(d: string): string {
-  return d === "ip" ? "IP address" : d === "user_agent" ? "browser identity" : d === "timezone" ? "time zone" : d;
-}
-
 /** One thing the user accepts, short enough to scan, with the full sentence behind it. */
 export interface Term {
   key: "custody" | "id" | "data" | "rate" | "refund" | "region" | "finish" | "note";
@@ -163,9 +157,8 @@ export function terms(q: Quote): Term[] {
   const idShort = f.kyc === 0 ? "Never asks for ID" : f.kyc <= 2 ? "Rarely asks for ID" : f.kyc === 3 ? (f.canHold ? "Can freeze and ask for ID" : "May ask for ID") : "ID required";
   const idDetail = [f.kycNote, f.canHold ? HOLD : ""].filter(Boolean).join(" ");
   out.push({ key: "id", tone: f.kyc === 0 ? "good" : f.kyc >= 4 ? "bad" : f.kyc === 3 ? "warn" : "plain", short: idShort, detail: idDetail });
-  const extra = f.dataToProvider.filter((d) => d !== "addresses" && d !== "amounts").map(label);
+  // Our server sends a company only addresses and amounts. Only a company the user opens directly sees the IP.
   if (f.directConnection) out.push({ key: "data", tone: "warn", short: "Sees your IP address", detail: DIRECT });
-  else if (extra.length > 0) out.push({ key: "data", tone: "warn", short: `Gets your ${extra.join(", ")}`, detail: `Its API requires your ${extra.join(", ")}, so our server sends them with each request.` });
   else out.push({ key: "data", tone: "good", short: "Sees only addresses and amounts", detail: RELAYED });
   out.push(f.rate === "floating"
     ? { key: "rate", tone: "plain", short: "Rate can move", detail: FLOAT }

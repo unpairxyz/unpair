@@ -171,7 +171,7 @@ describe("who sees what", () => {
   it("an aggregator and its exchange each get a line; a shared backend is one operator", () => {
     expect(legsOf(q("houdini", "1", 10, { via: "StealthEX" })).map((l) => l.operator)).toEqual(["Houdini Swap", "StealthEX"]);
     expect(legsOf(q("nanswap", "1", 10, { via: "ChangeNOW" }))).toHaveLength(1);
-    expect(whoSees(q("houdini", "1", 10))[0]).toContain("IP address, browser identity and time zone");
+    expect(whoSees(q("houdini", "1", 10))[0]).toBe("Houdini Swap: both addresses, the amounts and the time.");
   });
   it("two operators with one backend on both ends are not split", () => {
     const legs = [
@@ -361,8 +361,8 @@ describe("fee policy", () => {
 });
 
 describe("accepted sentences", () => {
-  it("names the data Houdini requires and the lack of a company for eigenwallet", () => {
-    expect(accepted(q("houdini", "1", null)).join(" ")).toContain("IP address, browser identity, time zone");
+  it("Houdini gets no user data and eigenwallet has no company", () => {
+    expect(accepted(q("houdini", "1", null)).join(" ")).not.toMatch(/IP address|browser|time zone/);
     expect(accepted(q("eigenwallet", "1", null))[0]).toMatch(/No company can hold/);
   });
 });
@@ -379,6 +379,6 @@ describe("short terms", () => {
   it("marks custody by risk", () => {
     expect(terms(q("eigenwallet", "1", 10))[0]).toMatchObject({ key: "custody", tone: "good" });
     expect(terms(q("exolix", "1", 10))[0]).toMatchObject({ key: "custody", tone: "warn", short: "Exolix holds it for minutes" });
-    expect(terms(q("houdini", "1", 10)).find((t) => t.key === "data")?.short).toBe("Gets your IP address, browser identity, time zone");
+    expect(terms(q("houdini", "1", 10)).find((t) => t.key === "data")).toMatchObject({ tone: "good", short: "Sees only addresses and amounts" });
   });
 });

@@ -520,8 +520,7 @@ function routeBadges(r: Route, c: number | null, now: number): string[] {
   if (qs.some((q) => q.rateType === "float") && c !== null && c < 0) b.push("May reprice at deposit");
   if (r.quarantine) b.push("Not picked for you");
   if (r.factsStale) b.push("Terms not checked lately");
-  if (qs.some((q) => q.facts.dataToProvider.includes("ip"))) b.push("Gets your IP address when it quotes");
-  if (qs.some((q) => q.facts.directConnection && q.facts.kind !== "atomic_swap" && !q.facts.dataToProvider.includes("ip"))) b.push(qs.length > 1 ? "You open a company's site" : "You open its site");
+  if (qs.some((q) => q.facts.directConnection && q.facts.kind !== "atomic_swap")) b.push(qs.length > 1 ? "You open a company's site" : "You open its site");
   if (qs.some((q) => q.facts.directConnection && q.facts.kind === "atomic_swap")) b.push("You use its app");
   if (qs.some((q) => isNewService(q.facts, now))) b.push("New service");
   if (r.ourIncome !== "none") b.push("Pays us from its own fee");

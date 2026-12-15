@@ -59,7 +59,7 @@ export const HOW_SECTIONS: HowSection[] = [
     list: [
       "Cloudflare, our network provider, runs in front of this site. It sees your IP address, your country and each request. It also sees the addresses and amounts you send to our server.",
       "Our server sees the pair and the amount when it asks for prices. When you make an order here, it also sees your payout and refund addresses while it makes the order. It keeps none of them.",
-      "For a Houdini order, our server sends Houdini your IP address, browser name and time zone. Houdini's API asks for them. They go only with your order and its status checks, never with a price.",
+      "Houdini's API asks for an IP address, a browser name and a time zone. Our server sends its own values, not yours. So Houdini does not get your IP address, browser or time zone.",
       "Each company sees the addresses and amounts of its own order. So does an exchange that it passes the order to. Each route shows these names.",
       "When you finish on a company's own site or app, that company also sees your IP address.",
       "For an atomic swap with eigenwallet there is no company. The maker sees your Bitcoin side only.",

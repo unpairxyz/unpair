@@ -377,7 +377,7 @@ export function preloaded(path: string, now = Date.now(), w: { __unpairPre?: Rec
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await ((!init?.method && preloaded(path)) || fetch(`${API}${path}`, {
     ...init,
-    headers: { accept: "application/json", "x-timezone": Intl.DateTimeFormat().resolvedOptions().timeZone, ...(init?.headers ?? {}) },
+    headers: { accept: "application/json", ...(init?.headers ?? {}) },
   }));
   const body = (await r.json().catch(() => ({}))) as T & { error?: string; created?: unknown; field?: unknown; value?: unknown };
   // A failed route order lists the orders that exist anyway. `answered`: our server sent this error itself. A proxy

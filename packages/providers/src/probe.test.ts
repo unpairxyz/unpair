@@ -1,3 +1,4 @@
+import { asset } from "@unpair/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { CHANGENOW_PROBE, changenow } from "./changenow.js";
 import { EXOLIX_PROBE, exolix } from "./exolix.js";
@@ -198,6 +199,28 @@ describe("company probes", () => {
     // for a wrong address.
     expect(wizardswap().probeOrder).toBeUndefined();
     expect(changenow(undefined).probeOrder).toBeUndefined();
+  });
+});
+
+describe("Houdini gets no user details", () => {
+  // Even when a caller passes a real user context, Houdini gets only our server's values.
+  const visitor = { ip: "203.0.113.9", userAgent: "secret browser", timezone: "Asia/Test" };
+  const server = { "x-user-ip": "0.0.0.0", "x-user-agent": "unpair", "x-user-timezone": "UTC" };
+  const reply = JSON.stringify({
+    quotes: [{ quoteId: "q1", type: "standard", swap: "s", swapName: "S", amountIn: 0.1, amountOut: 2 }],
+    houdiniId: "h1", depositAddress: "dep", inAmount: 0.1, outAmount: 2, receiverAddress: "pay", status: 0,
+  });
+  it("sends the server's values with the fresh quote, the order and the status read", async () => {
+    const seen = answer(200, reply);
+    const h = houdini("k", "s");
+    const [quote] = await h.quote({ from: asset("btc"), to: asset("xmr"), amountIn: "0.1", user: visitor });
+    await h.createOrder!({ quote: quote!, payoutAddress: "pay", user: visitor });
+    await h.order!({ houdiniId: "h1" }, visitor);
+    expect(seen.map((s) => `${s.method} ${new URL(s.url).pathname}`)).toEqual(["GET /v2/quotes", "GET /v2/quotes", "POST /v2/exchanges", "GET /v2/orders/h1"]);
+    for (const s of seen) {
+      expect(s.headers).toMatchObject(server);
+      expect(JSON.stringify(s.headers)).not.toMatch(/203\.0\.113\.9|secret browser|Asia\/Test/);
+    }
   });
 });
 

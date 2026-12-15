@@ -49,11 +49,6 @@ export function trustScore(q: Quote): number {
 export function privacyScore(q: Quote): number {
   const f = q.facts;
   let s = 100;
-  for (const d of f.dataToProvider) {
-    if (d === "ip") s -= 25;
-    if (d === "user_agent") s -= 10;
-    if (d === "timezone") s -= 5;
-  }
   if (f.directConnection) s -= 20;
   if (f.custody === "full") s -= 15;
   if (f.custody === "transit") s -= 5;
@@ -108,8 +103,7 @@ function badges(q: Quote, c: number | null, split: boolean, tier: Tier, stale: b
   if (q.rateType === "float" && c !== null && c < 0) b.push("May reprice at deposit");
   if (quarantine) b.push("Not picked for you");
   if (stale) b.push("Terms not checked lately");
-  if (f.dataToProvider.includes("ip")) b.push("Gets your IP address when it quotes");
-  else if (f.directConnection) b.push(f.kind === "atomic_swap" ? "You use its app" : "You open its site");
+  if (f.directConnection) b.push(f.kind === "atomic_swap" ? "You use its app" : "You open its site");
   if (isNewService(f, now)) b.push("New service");
   if (f.income !== "none") b.push("Pays us from its own fee");
   return b;

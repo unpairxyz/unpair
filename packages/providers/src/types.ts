@@ -1,6 +1,9 @@
 import type { Asset, ProviderId, Quote, RouteFacts } from "@unpair/core";
 
-/** What the API knows about the person asking. Only Houdini's API requires it. */
+/**
+ * The user context a call can carry. The API always passes NO_USER, so no company gets a user's IP address, browser
+ * or time zone. No adapter reads it.
+ */
 export interface UserContext {
   ip: string;
   userAgent: string;

@@ -52,7 +52,7 @@ To run the page on your computer, it needs an Unpair API. Set its address at bui
 - **Where each number comes from.** Each quote names the company endpoint that gave the price and the time it was read. The market price is the median of several exchanges. The page shows each source and its time.
 - **Build it yourself.** Build the page from this code and compare the files in `apps/web/dist` with the files that https://unpair.xyz serves. The release build sets `VITE_ACCEPT_IMPORT=on`: `VITE_ACCEPT_IMPORT=on pnpm --filter @unpair/web exec vite build`. The files are the same only when this code is the code of the release that runs.
 
-Cloudflare runs in front of the site. It sees your IP address and each request. "Sign on your phone" uses the WalletConnect relay (`wss://relay.walletconnect.org`).
+Cloudflare runs in front of the site. It sees your IP address and each request. No company gets your IP address, browser or time zone from our server. Each company gets our server's IP, not yours. Houdini's API asks for these details, so our server sends its own values. Our server sees your IP but keeps no log of it. "Sign on your phone" uses the WalletConnect relay (`wss://relay.walletconnect.org`).
 
 ## Report a security problem
 

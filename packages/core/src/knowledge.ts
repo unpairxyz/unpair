@@ -11,10 +11,8 @@ export function legsOf(q: Quote): Leg[] {
     const who = q.via ? `Maker ${q.via}` : "The maker";
     return [{ operator: who, backend: `maker:${q.via ?? q.routeId}`, seesInput: true, seesOutput: false, sees: `your ${q.from.symbol} side, the amount and the ${q.to.symbol} it locks. Not the wallet you sweep it to` }];
   }
-  const extra = f.dataToProvider.filter((d) => d === "ip" || d === "user_agent" || d === "timezone");
   let sees = BOTH;
-  if (extra.length > 0) sees += ", and your IP address, browser identity and time zone, which its API requires";
-  else if (f.directConnection) sees += ", and your IP address, because you open its site";
+  if (f.directConnection) sees += ", and your IP address, because you open its site";
   const legs: Leg[] = [{ operator: f.name, backend: f.backend, seesInput: true, seesOutput: true, sees }];
   if (q.via && backendOf(q.via) !== f.backend) legs.push({ operator: q.via, backend: backendOf(q.via), seesInput: true, seesOutput: true, sees: BOTH });
   return legs;
