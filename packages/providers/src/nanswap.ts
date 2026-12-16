@@ -136,7 +136,8 @@ function toOrder(n: NOrder): Order {
     ...(n.payinHash ? { depositTxId: n.payinHash } : {}),
     ...(n.payoutHash ? { payoutTxId: n.payoutHash } : {}),
     track: { id: n.id },
-    trackUrl: n.fullLink ?? `https://nanswap.com/transaction/${encodeURIComponent(n.id)}`,
+    // Only the link Nanswap sends. We do not guess its page for an order.
+    ...(n.fullLink ? { trackUrl: n.fullLink } : {}),
   };
 }
 

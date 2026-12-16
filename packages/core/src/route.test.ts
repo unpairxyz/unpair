@@ -198,18 +198,18 @@ describe("route ranking per profile", () => {
   it("fills route fields: cost, tier, fee, income, badges", () => {
     const [r] = rankRoutes([r4("13.05")], { reference: REF, now: NOW }).routes;
     expect(r).toMatchObject({ costPct: 2.12, tier: "T2", ourFee: 0, ourIncome: "none" });
-    expect(r?.badges).toEqual(expect.arrayContaining(["Split knowledge", "2 steps", "You hold the coins between steps", "Step 2 later"]));
-    expect(r?.badges).not.toContain("Steps only, no order here yet");
+    expect(r?.badges).toEqual(expect.arrayContaining(["Split", "2 steps", "You hold coins", "Step 2 later"]));
+    expect(r?.badges).not.toContain("Steps only");
     expect(r?.legs[0]?.quote.costPct).toBeDefined();
   });
   it("shows the quote's warnings about the company on the route too", () => {
     const badges = (p: ProviderId) => rankRoutes([directRoute(q(p, "xmr", "btc", "10", "0.07"))], { reference: REF, now: NOW }).routes[0]?.badges;
-    expect(badges("beluga")).toEqual(expect.arrayContaining(["New service", "You open its site"]));
+    expect(badges("beluga")).toEqual(expect.arrayContaining(["New service", "Opens its site"]));
     expect(badges("exolix")).not.toContain("New service");
-    expect(badges("exolix")).not.toContain("You open its site");
-    expect(badges("eigenwallet")).toContain("You use its app");
+    expect(badges("exolix")).not.toContain("Opens its site");
+    expect(badges("eigenwallet")).toContain("Uses its app");
     const two = rankRoutes([r4b("13.05")], { reference: REF, now: NOW }).routes[0]?.badges;
-    expect(two).toContain("You open a company's site");
+    expect(two).toContain("Opens a site");
   });
   it("never picks a route that pays more than the market by more than the noise", () => {
     const ranked = rankRoutes([direct, r4("13.6")], { reference: REF, now: NOW });
@@ -485,11 +485,11 @@ describe("companies that do not take orders now", () => {
     expect(shut.pick?.routeId).toBe("wizardswap");
     const ex = shut.routes.find((r) => r.routeId === "exolix")!;
     expect(ex).toMatchObject({ orderable: false, orderNote: "Exolix is not taking orders from us right now. Pick another route." });
-    expect(ex.badges).toContain("Not taking orders now");
+    expect(ex.badges).toContain("No orders now");
     const two = shut.routes.find((r) => r.routeId === "r4:oneclick+exolix")!;
     expect(two.orderable).toBe(false);
     expect(two.orderNote).toMatch(/^Exolix is not taking orders/);
-    expect(two.badges).not.toContain("Steps only, no order here yet");
+    expect(two.badges).not.toContain("Steps only");
     // Prices still compare: the amounts do not change.
     expect(ex.amountOut).toBe("13.1");
     expect(shut.routes.find((r) => r.routeId === "wizardswap")?.orderNote).toBeUndefined();

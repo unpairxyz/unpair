@@ -320,7 +320,7 @@ describe("ranking", () => {
       expect(x.ourIncome).toBe(x.facts.income);
       expect(x.whoSees?.length).toBeGreaterThan(1);
       expect(x.tier).toBe("T2");
-      expect(x.badges).toContain("Not reviewed by us yet");
+      expect(x.badges).toContain("Not reviewed");
       expect(x.costPct).toBeTypeOf("number");
     }
   });
@@ -332,7 +332,7 @@ describe("quarantine", () => {
     const r = rank([q("exolix", "13.5", 5), q("houdini", "13.09", 10)], { profile: "cheapest", reference: ref, now: NOW });
     const ex = r.quotes.find((x) => x.provider === "exolix")!;
     expect(ex.quarantine).toMatch(/more than the market price/);
-    expect(ex.badges).toEqual(expect.arrayContaining(["Not picked for you", "May reprice at deposit"]));
+    expect(ex.badges).toEqual(expect.arrayContaining(["Not picked", "May reprice"]));
     expect(r.pick?.routeId).toBe("houdini");
   });
   it("a quote above the market inside the noise is fine", () => {

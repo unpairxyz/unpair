@@ -24,7 +24,7 @@ const answer = (routes: PublicRoute[], quotes: PublicQuote[]): QuotesResponse =>
   feePolicy: { ourFeePct: 0, text: "" }, referenceDetail: { method: "", at: null, prices: {} }, splitPlan: null,
 }) as unknown as QuotesResponse;
 
-const ex = route("exolix", [leg("exolix", "Exolix")], { orderable: false, orderNote: NOTE, badges: ["Not taking orders now"] });
+const ex = route("exolix", [leg("exolix", "Exolix")], { orderable: false, orderNote: NOTE, badges: ["No orders now"] });
 const wiz = route("wizardswap", [leg("wizardswap", "WizardSwap")], { pick: true });
 const two = route("r5:oneclick+exolix", [leg("oneclick", "1Click (NEAR Intents)"), leg("exolix", "Exolix")]);
 

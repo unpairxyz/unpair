@@ -1,9 +1,10 @@
-import type { Asset, ProviderId } from "@unpair/core";
+import { mayReport, type Asset, type ProviderId } from "@unpair/core";
 import { needsOfLegs } from "@unpair/providers/check";
 import { CalendarPlus, Check, ChevronRight, Clock, Download, ExternalLink, LoaderCircle, TriangleAlert, Wallet, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, type OrderResponse, type RouteOrderView } from "./api";
+import { checkText, checkTip, checkUrl } from "./checkon";
 import { countdown, orderLink, sig6 } from "./format";
 import { links } from "./links";
 import { SPRING, calm } from "./motion";
@@ -17,7 +18,7 @@ import { PollGuard, isBusy, nextWait } from "./poll";
 import { PhoneLink } from "./phone";
 import { changeOf, fieldFor, fieldView, helpOf, type ServerError } from "./fields";
 import { PAYOUT_CHANGED, changePaysYou } from "./payout";
-import { PaidNote, paidLine } from "./paid";
+import { PaidAsk, PaidNote, paidLine } from "./paid";
 import { SAME_WINDOW, WINDOWS, eventUid, firstAmount, firstTime, icsText, pickTime, roundDown } from "./suggest";
 
 function useNow(ms = 1000): number {
@@ -193,7 +194,7 @@ function SaveLink({ link, lost, reminder, first }: { link: string; lost?: Fallba
       )}
       {lost?.map((f) => (
         <div key={f.orderId} className="row words-row">
-          <span className="main"><span className="s wrap">{lostLine(f)}{f.trackUrl && <> <a className="inl" href={f.trackUrl} target="_blank" rel="noreferrer noopener">Open {f.name}'s page</a></>}</span></span>
+          <span className="main"><span className="s wrap">{lostLine(f)}{f.trackUrl && <> <a className="inl" href={f.trackUrl} target="_blank" rel="noopener noreferrer" title={checkTip(f.name)}>Open {f.name}'s page</a></>}</span></span>
         </div>
       ))}
     </>
@@ -225,6 +226,24 @@ function TimePick({ at, onPick, start }: { at: Date | null; onPick: (d: Date | n
   );
 }
 
+/**
+ * "Check on Exolix": the order on the company's own site, in a new tab. One link per company with a checked page.
+ * The tooltip says that the company then sees the user's IP.
+ */
+function CheckLinks({ legs }: { legs: { provider: string; name: string; orderId: string; trackUrl?: string | undefined }[] }) {
+  const links = legs.map((l) => ({ ...l, url: checkUrl(l.provider, l.orderId, l.trackUrl) })).filter((l) => l.url);
+  if (links.length === 0) return null;
+  return (
+    <div className="check-on">
+      {links.map((l) => (
+        <a key={l.orderId} className="press" href={l.url} target="_blank" rel="noopener noreferrer" title={checkTip(l.name)}>
+          <ExternalLink size={16} aria-hidden="true" />{checkText(l.name)}
+        </a>
+      ))}
+    </div>
+  );
+}
+
 /** What to do without our link. */
 export function lostLine(f: Fallback): string {
   return f.trackUrl
@@ -243,7 +262,7 @@ function Companies({ rows, parts }: { rows: PartRow[]; parts: boolean }) {
             <span className="s"><span className="sub">{p.orderId ? <>Order id <span className="mono">{cut(p.orderId)}</span></> : "Not started yet"}</span></span>
           </span>
           {p.orderId && <Copy text={p.orderId} label={`Copy the ${p.name} order id`} />}
-          {p.site && <a className="ibtn" href={p.site} target="_blank" rel="noreferrer noopener" aria-label={`Open ${p.name}'s site`}><ExternalLink size={20} aria-hidden="true" /></a>}
+          {p.site && <a className="ibtn" href={p.site} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.name}'s site`} title={checkTip(p.name)}><ExternalLink size={20} aria-hidden="true" /></a>}
         </div>
       ))}
     </>
@@ -459,7 +478,7 @@ const BAD_WORDS: Record<string, string> = {
   expired: "The order ended. Do not send anything now. If you sent before it ended, this page keeps checking for 3 days.",
   failed: "The swap failed. Do not send anything now.",
   refunded: "The deposit went back to your refund address.",
-  action_required: "The company needs you to act. Open its tracking page.",
+  action_required: "The company needs you to act. Check the order on its site.",
 };
 
 /** A one-step order: the deposit first, then the status the server reports. */
@@ -469,7 +488,7 @@ export function OrderTrack({ token, assets, onLeave }: { token: string; assets: 
   const [sent, setSent] = useState(false);
   const link = orderLink(window.location.href, "order", poll.token());
   const st = o?.order.status;
-  const lost: Fallback[] | undefined = o ? [{ name: shortName(providerName(o.order.provider)), orderId: o.order.providerOrderId, trackUrl: o.order.trackUrl }] : undefined;
+  const lost: Fallback[] | undefined = o ? [{ name: shortName(providerName(o.order.provider)), orderId: o.order.providerOrderId, trackUrl: checkUrl(o.order.provider, o.order.providerOrderId, o.order.trackUrl) }] : undefined;
   const leave = useLeave(link, !!st && st !== "done" && !isBad(st), onLeave, lost);
   if (!o) return <Loading error={error} onLeave={onLeave} />;
   const ord = o.order;
@@ -494,8 +513,10 @@ export function OrderTrack({ token, assets, onLeave }: { token: string; assets: 
       {poll.foreign && open1 && <Foreign to={ord.payoutAddress} onKeep={poll.keep} />}
       <Hero from={o.from} to={o.to} out={ord.actualOut ?? ord.expectedOut} done={ord.status === "done"} assets={assets} />
       <PaidNote lines={[paidLine(ord, o.quoted, o.from, o.to)]} />
-      {bad && <div className="note-row" role="alert"><span className="ico bad"><TriangleAlert size={20} aria-hidden="true" /></span><span className="main"><b>{BAD_WORDS[ord.status]}</b>{ord.trackUrl && <a className="s link" href={ord.trackUrl} target="_blank" rel="noreferrer noopener">Open the tracking page</a>}</span></div>}
+      {mayReport(ord, o.to, o.quoted, o.updatedAt) && <PaidAsk sym={symOf(o.to)} send={async (a) => poll.set(await api.reportPaid<OrderResponse>(poll.token(), a))} />}
+      {bad && <div className="note-row" role="alert"><span className="ico bad"><TriangleAlert size={20} aria-hidden="true" /></span><span className="main"><b>{BAD_WORDS[ord.status]}</b>{lost?.[0]?.trackUrl && <a className="s link" href={lost[0].trackUrl} target="_blank" rel="noopener noreferrer" title={checkTip(name)}>{checkText(name)}</a>}</span></div>}
       <Stepper nodes={nodes} />
+      {!bad && <CheckLinks legs={[{ provider: ord.provider, name, orderId: ord.providerOrderId, trackUrl: ord.trackUrl }]} />}
       {error && <p className="err">Last check failed: {error}</p>}
       <Details
         link={link}
@@ -506,7 +527,6 @@ export function OrderTrack({ token, assets, onLeave }: { token: string; assets: 
           <p key="p">To <span className="mono">{cut(ord.payoutAddress)}</span></p>,
           ord.depositTxId ? <p key="d">Deposit <span className="mono">{cut(ord.depositTxId)}</span></p> : null,
           ord.payoutTxId ? <p key="x">Payout <span className="mono">{cut(ord.payoutTxId)}</span></p> : null,
-          ord.trackUrl ? <p key="t"><a href={ord.trackUrl} target="_blank" rel="noreferrer noopener">Tracking page</a></p> : null,
           ord.letter ? <p key="l"><LetterLink provider={ord.provider} orderId={ord.providerOrderId} letter={ord.letter} /></p> : null,
         ]}
       />
@@ -541,7 +561,7 @@ export function RouteTrack({ token, assets, sites = {}, onLeave }: { token: stri
   const fixRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (fix) fixRef.current?.focus(); }, [fix?.k]);
   const link = orderLink(window.location.href, "route", poll.token());
-  const lost: Fallback[] | undefined = r?.legs.filter((l) => l.order).map((l) => ({ name: shortName(l.name), orderId: l.order!.providerOrderId, trackUrl: l.order!.trackUrl }));
+  const lost: Fallback[] | undefined = r?.legs.filter((l) => l.order).map((l) => ({ name: shortName(l.name), orderId: l.order!.providerOrderId, trackUrl: checkUrl(l.provider, l.order!.providerOrderId, l.order!.trackUrl) }));
   const leave = useLeave(link, !!r && r.status !== "done" && !isBad(r.status), onLeave, lost);
   /** Swap in 2 parts with the same coin on both sides (BTC to a new BTC address). */
   const sameCoin = !!r && isParts(r) && r.from === r.to;
@@ -557,6 +577,7 @@ export function RouteTrack({ token, assets, sites = {}, onLeave }: { token: stri
   const bad = isBad(r.status);
   const legs = r.legs.map((l) => ({ provider: l.provider, name: l.name, from: l.from, to: l.to }));
   const doneCount = r.legs.filter((l) => l.order?.status === "done").length;
+  const lastLeg = r.legs[r.legs.length - 1];
   const at = r.status === "done" || r.status === "waiting_you" ? -1 : (r.step ?? 1) - 1;
   const lane = <Lane legs={legs} at={at} done={doneCount} assets={assets} />;
   const dep = r.deposit;
@@ -637,8 +658,10 @@ export function RouteTrack({ token, assets, sites = {}, onLeave }: { token: stri
         </section>
       ) : <Hero from={r.from} to={r.to} out={routeOut(r)} done={r.status === "done"} assets={assets} />}
       <PaidNote lines={r.legs.map((l) => paidLine(l.order, l.quoted, l.from, l.to, `${parts ? "Part" : "Step"} ${l.index + 1}, ${shortName(l.name)}`))} />
-      {bad && <div className="note-row" role="alert"><span className="ico bad"><TriangleAlert size={20} aria-hidden="true" /></span><span className="main"><b>{r.status === "action_required" ? BAD_WORDS["action_required"] : "Do not send anything to this route now."}</b><span className="s">If you already sent, open each step's tracking page in Details.</span></span></div>}
+      {r.status === "done" && lastLeg && mayReport(lastLeg.order, lastLeg.to, lastLeg.quoted) && <PaidAsk sym={symOf(r.to)} send={async (a) => set(await api.reportPaid<RouteOrderView>(poll.token(), a))} />}
+      {bad && <div className="note-row" role="alert"><span className="ico bad"><TriangleAlert size={20} aria-hidden="true" /></span><span className="main"><b>{r.status === "action_required" ? BAD_WORDS["action_required"] : "Do not send anything to this route now."}</b><span className="s">If you already sent, ask each company. The order ids are in Details.</span></span></div>}
       <Stepper nodes={routeNodes(r)} />
+      <CheckLinks legs={r.legs.filter((l) => l.order).map((l) => ({ provider: l.provider, name: shortName(l.name), orderId: l.order!.providerOrderId, trackUrl: l.order!.trackUrl }))} />
       {later && (
         <>
           <div className="note-row" role="status"><span className="ico"><Clock size={20} aria-hidden="true" /></span><span className="main"><b>Come back after {word} {r.next!.step - 1} pays your wallet.</b><span className="s">Then open this link and start {word} {r.next!.step}.</span></span></div>
@@ -693,7 +716,7 @@ export function RouteTrack({ token, assets, sites = {}, onLeave }: { token: stri
         receipt={r.receipt}
         notes={r.notes}
         rows={r.legs.map((l) => (
-          <p key={l.index}>Step {l.index + 1}, {shortName(l.name)}: {l.order ? <>order <span className="mono tx">{l.order.providerOrderId}</span>, {l.order.providerStatus}{l.order.trackUrl && <> (<a href={l.order.trackUrl} target="_blank" rel="noreferrer noopener">track</a>)</>}</> : "not started"}.</p>
+          <p key={l.index}>Step {l.index + 1}, {shortName(l.name)}: {l.order ? <>order <span className="mono tx">{l.order.providerOrderId}</span>, {l.order.providerStatus}</> : "not started"}.</p>
         ))}
       />
       {/* No Close button here: the X at the top closes. */}

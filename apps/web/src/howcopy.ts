@@ -75,6 +75,7 @@ export const HOW_SECTIONS: HowSection[] = [
       `This browser keeps your open order links, so you can find them again. A finished order stays ${KEEP_DONE_DAYS} days, so you still have its order ID for support. Each link stays ${KEEP_DAYS} days at most, and the list holds ${KEEP_MAX} orders at most. You can remove them in Orders.`,
       "Options can keep the last pair and amount. This is off until you turn it on. Options also keeps a scrambled code of each payout address you use, so the page can tell you when you use one again. You can delete these codes.",
       "Our server keeps prices in memory for about 10 minutes, so an order can use the price you saw. To stop abuse, it counts requests for 1 minute with a scrambled code of your IP address, in memory only.",
+      "For some companies, our server reads the payout on the blockchain to see how close it came to the quote. You can also tell us what you received. We keep only counts.",
       "If you lose the order link and this browser forgets it, we cannot find your order. The company still can.",
     ],
   },

@@ -86,8 +86,8 @@ export function mergeKept(res: QuotesResponse, kept: Kept | null, now: number): 
   return { res: { ...res, routes, quotes, failures }, kept };
 }
 
-/** The tag on a kept route. */
-export const keptTag = (keptAt: string, now: number): string => `Price from ${ago(keptAt, now)}`;
+/** The tag on a kept route: how old its price is, "3 min ago". */
+export const keptTag = (keptAt: string, now: number): string => ago(keptAt, now);
 
 /**
  * When the price of a route ends, for the order review: the first end time of its quote, or of its first step, and

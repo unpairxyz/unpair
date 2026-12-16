@@ -512,20 +512,20 @@ function routeQuarantine(r: Route, qs: Quote[], c: number | null, ref: Reference
 function routeBadges(r: Route, c: number | null, now: number): string[] {
   const qs = r.legs.map((l) => l.quote);
   const b: string[] = [];
-  if (r.splitKnowledge) b.push("Split knowledge");
-  b.push(r.tier === "T1" ? "Reviewed by us" : r.tier === "T2" ? "Not reviewed by us yet" : "Known disputes or freezes");
+  if (r.splitKnowledge) b.push("Split");
+  b.push(r.tier === "T1" ? "Reviewed" : r.tier === "T2" ? "Not reviewed" : "Known disputes");
   if (r.legs.length > 1) b.push(`${r.legs.length} steps`);
-  if (r.waitLadder) b.push("You hold the coins between steps");
+  if (r.waitLadder) b.push("You hold coins");
   if (r.legs.some((l) => l.deferred)) b.push("Step 2 later");
-  if (qs.some((q) => q.rateType === "float") && c !== null && c < 0) b.push("May reprice at deposit");
-  if (r.quarantine) b.push("Not picked for you");
-  if (r.factsStale) b.push("Terms not checked lately");
-  if (qs.some((q) => q.facts.directConnection && q.facts.kind !== "atomic_swap")) b.push(qs.length > 1 ? "You open a company's site" : "You open its site");
-  if (qs.some((q) => q.facts.directConnection && q.facts.kind === "atomic_swap")) b.push("You use its app");
+  if (qs.some((q) => q.rateType === "float") && c !== null && c < 0) b.push("May reprice");
+  if (r.quarantine) b.push("Not picked");
+  if (r.factsStale) b.push("Old terms");
+  if (qs.some((q) => q.facts.directConnection && q.facts.kind !== "atomic_swap")) b.push(qs.length > 1 ? "Opens a site" : "Opens its site");
+  if (qs.some((q) => q.facts.directConnection && q.facts.kind === "atomic_swap")) b.push("Uses its app");
   if (qs.some((q) => isNewService(q.facts, now))) b.push("New service");
-  if (r.ourIncome !== "none") b.push("Pays us from its own fee");
-  if (r.orderNote) b.push("Not taking orders now");
-  else if (!r.orderable && r.legs.length > 1) b.push("Steps only, no order here yet");
+  if (r.ourIncome !== "none") b.push("Company pays us");
+  if (r.orderNote) b.push("No orders now");
+  else if (!r.orderable && r.legs.length > 1) b.push("Steps only");
   return b;
 }
 

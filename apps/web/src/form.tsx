@@ -4,6 +4,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { api, type PublicQuote, type PublicRoute } from "./api";
 import { untilOf } from "./kept";
 import { Steps } from "./detail";
+import { checkText, checkTip, checkUrl } from "./checkon";
 import { amount, countdown, longDate, sig6 } from "./format";
 import { seenBy } from "./knows";
 import { links } from "./links";
@@ -429,7 +430,12 @@ function Review({ r, q, fields, vals, quoteSet, assets, onClose, onCreated, onBa
       {error && <p className="err-box" role="alert"><TriangleAlert size={18} aria-hidden="true" /> {error}</p>}
       {made.length > 0 && (
         <div className="words">
-          {made.map((c) => <p key={c.providerOrderId}>Step {c.step}, {c.name}: order <span className="mono">{c.providerOrderId}</span>{c.trackUrl && <> (<a href={c.trackUrl} target="_blank" rel="noreferrer noopener">track</a>)</>}. {c.note}</p>)}
+          {made.map((c) => {
+            // Only a checked company page, the same as on the order page.
+            const url = checkUrl(r.legs[c.step - 1]?.provider ?? "", c.providerOrderId, c.trackUrl);
+            const name = shortName(c.name);
+            return <p key={c.providerOrderId}>Step {c.step}, {c.name}: order <span className="mono">{c.providerOrderId}</span>. {c.note}{url && <> <a href={url} target="_blank" rel="noopener noreferrer" title={checkTip(name)}>{checkText(name)}</a></>}</p>;
+          })}
         </div>
       )}
       {sign && signing && (

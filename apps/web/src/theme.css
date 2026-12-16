@@ -302,6 +302,10 @@ button.proof:hover { background: var(--s1); }
 .note-row .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; color: var(--tx); }
 .note-row .check input { width: 20px; height: 20px; accent-color: var(--ac); }
 .note-row .link { color: var(--ac-tx); min-height: 44px; display: inline-flex; align-items: center; }
+.paid-ask .ask-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.paid-ask .field.one { flex: 1; min-width: 0; background: var(--s2); padding: 0 12px; }
+.paid-ask .field.one input { min-height: 44px; }
+.paid-ask .s.bad { color: var(--bad); }
 /* A link inside a line of text: the padding makes the tap area bigger and leaves the line as it is. */
 .inl { color: var(--ac-tx); font-weight: 600; padding: 12px 0; }
 .btn-s { min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--s3); color: var(--tx); font-weight: 600; font-size: var(--f-small); flex: none; display: inline-flex; align-items: center; gap: 6px; }
@@ -672,3 +676,9 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .contact-a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 12px; color: var(--mu); font-size: var(--f-small); text-decoration: none; transition: color 150ms var(--ease), background-color 150ms var(--ease); }
 .contact-a:hover { color: var(--tx); background: var(--s2); }
 .contact-a svg { flex: none; }
+
+/* "Check on <company>": a small link to the order on the company's own site. */
+.check-on { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.check-on a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--s1); color: var(--tx); font-size: var(--f-small); font-weight: 600; text-decoration: none; }
+.check-on a svg { color: var(--mu); flex: none; }
+.check-on a:hover { background: var(--s3); }

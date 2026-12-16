@@ -4,7 +4,7 @@ import type { QuotesResponse } from "./api";
 import { aligned, amount, clock, pctShort } from "./format";
 import type { Item } from "./list";
 import { Logos, PrivacyMark, ProviderMark, Seg, providerName, soft } from "./ui";
-import { groupList, idsOf, labelOf, pricesAt, servicesOf, tagsOf } from "./view";
+import { TAG_HINT, groupList, idsOf, labelOf, pricesAt, servicesOf, tagsOf } from "./view";
 
 /** One route as a row: marks, name, privacy dots, its tags, the amount and its cost against the market. */
 export function RouteRow({ item, altIds, onOpen, noTag = false, active = false, base, off = false }: { item: Item; altIds: string[]; onOpen: (id: string) => void; noTag?: boolean; active?: boolean; base?: string; off?: boolean }) {
@@ -19,7 +19,7 @@ export function RouteRow({ item, altIds, onOpen, noTag = false, active = false, 
       <Logos legs={r.legs} />
       <span className="main">
         <span className="t"><span className="name">{l.name}</span><PrivacyMark split={r.splitKnowledge} label={false} /></span>
-        {(tags.length > 0 || l.sub) && <span className="s">{l.sub && <span className="sub">{l.sub}</span>}{tags.map(([k, t]) => <span key={k} className={`tag ${k}`}>{t}</span>)}</span>}
+        {(tags.length > 0 || l.sub) && <span className="s">{l.sub && <span className="sub">{l.sub}</span>}{tags.map(([k, t]) => <span key={k} className={`tag ${k}`} title={TAG_HINT[k]}>{t}</span>)}</span>}
       </span>
       <span className="end">
         <span className="v num">{aligned(r.amountOut, base ?? r.amountOut)}</span>

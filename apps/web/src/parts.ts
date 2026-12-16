@@ -1,4 +1,5 @@
 import type { RouteOrderView } from "./api";
+import { checkUrl } from "./checkon";
 import { amount } from "./format";
 import { shortName, symOf } from "./view";
 
@@ -41,7 +42,7 @@ export interface PartRow { n: number; name: string; orderId?: string; site?: str
 /** The companies of a route, in order. `sites` maps a provider to its site. */
 export function partRows(r: Pick<RouteOrderView, "legs">, sites: Record<string, string>): PartRow[] {
   return r.legs.map((l, i) => {
-    const site = l.order?.trackUrl ?? sites[l.provider];
+    const site = (l.order ? checkUrl(l.provider, l.order.providerOrderId, l.order.trackUrl) : undefined) ?? sites[l.provider];
     return { n: i + 1, name: shortName(l.name), ...(l.order ? { orderId: l.order.providerOrderId } : {}), ...(site ? { site } : {}) };
   });
 }

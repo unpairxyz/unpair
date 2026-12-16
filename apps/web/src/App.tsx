@@ -14,7 +14,7 @@ import { OrdersSheet } from "./orders";
 import { ContactRow } from "./contact";
 import { Fold, Brand, CoinIcon, Logos, PrivacyMark, ProviderMark, Seg, chainName, providerName, soft } from "./ui";
 import { exitPair } from "./banner";
-import { OLD_TAG, closedNotes, costMore, homeName, keepPrices, labelOf, markClosed, pricesOld, providersOf, servicesOf, shapesOf, tagsOf, useTarget } from "./view";
+import { OLD_TAG, TAG_HINT, closedNotes, costMore, homeName, keepPrices, labelOf, markClosed, pricesOld, providersOf, servicesOf, shapesOf, tagsOf, useTarget } from "./view";
 import { EDGE_LINE, SAME_NO_ROUTE, bothLine, canSplit, middleLine, middleOf, middlesOf, modeFor, modesFor, onlyLine, pairFor, pickSide, pickable, sameLine, sameOk, settle, switchLine, whoLines, withPick, type Mode, type SwitchState } from "./choice";
 import type { Middle } from "./api";
 import { siteOf } from "./parts";
@@ -556,7 +556,7 @@ export function App({ moved = [] }: { moved?: Omit<SavedLink, "at">[] }) {
             <span className="t"><span className="name">{label.name}</span><PrivacyMark split={pick.splitKnowledge} label={false} /></span>
             <span className="s">
               {(pick.etaMinutes !== null || label.sub) && <span className="sub num">{pick.etaMinutes !== null ? eta(pick.etaMinutes) : label.sub}</span>}
-              {tagsOf(pick, []).filter(([k]) => k === "new").map(([k, t]) => <span key={k} className={`tag ${k}`}>{t}</span>)}
+              {tagsOf(pick, []).filter(([k]) => k === "new").map(([k, t]) => <span key={k} className={`tag ${k}`} title={TAG_HINT[k]}>{t}</span>)}
             </span>
           </span>
           <ChevronRight className="chev" size={20} aria-hidden="true" />

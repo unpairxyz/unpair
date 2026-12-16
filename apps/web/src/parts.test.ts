@@ -42,7 +42,7 @@ describe("the companies of a route", () => {
   ] as unknown as RouteOrderView["legs"];
   it("gives each part its name, order id and a place to ask", () => {
     expect(partRows({ legs }, { wizardswap: "https://www.wizardswap.io" })).toEqual([
-      { n: 1, name: "Exolix", orderId: "ex-1", site: "https://exolix.com/t/ex-1" },
+      { n: 1, name: "Exolix", orderId: "ex-1", site: "https://exolix.com/transaction/ex-1" },
       { n: 2, name: "WizardSwap", site: "https://www.wizardswap.io" },
     ]);
   });
@@ -56,7 +56,7 @@ describe("the companies of a route", () => {
     const text = reminderText({ link: "https://unpair.xyz/#route=TOKEN", from: "btc", to: "usdt-tron", rows: partRows({ legs }, {}), waiting: true, now: new Date("2026-12-05T10:00:00Z") });
     expect(text).toContain("Unpair: swap in 2 parts, BTC to USDT");
     expect(text).toContain("https://unpair.xyz/#route=TOKEN");
-    expect(text).toContain("Part 1: Exolix. Order id: ex-1. https://exolix.com/t/ex-1");
+    expect(text).toContain("Part 1: Exolix. Order id: ex-1. https://exolix.com/transaction/ex-1");
     expect(text).toContain("Part 2: WizardSwap. Not started yet.");
     expect(text).toContain("Keep this file private.");
     expect(text).toContain("Saved 2026-12-05.");

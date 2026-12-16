@@ -87,8 +87,8 @@ describe("the Trocador route from the person's own ask", () => {
     expect(res.quoteSet).toBe("set-auto");
     expect(res.quotes.map((q) => q.routeId)).toEqual(["godex", "exolix", "trocador:ex"]);
     // Its age shows on the row: it is never shown as a new price.
-    expect(tagsOf(t, [], now)).toContainEqual(["age", "Price from 3 min ago"]);
-    expect(keptTag(new Date(T0).toISOString(), T0 + 30_000)).toBe("Price from 30 s ago");
+    expect(tagsOf(t, [], now)).toContainEqual(["age", "3 min ago"]);
+    expect(keptTag(new Date(T0).toISOString(), T0 + 30_000)).toBe("30 s ago");
   });
 
   it("is dropped when it ended, or for another pair, amount or choice", () => {

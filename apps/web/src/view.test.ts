@@ -28,15 +28,15 @@ describe("tagsOf", () => {
   const FRESH = { factsReadAt: "2026-12-01", factsSources: [{ about: "terms", url: "https://x/terms", readAt: "2026-12-01" }] };
   const oldLegs = { legs: [leg("exolix", "Exolix", OLD)] } as never;
   const names = (r: PublicRoute, alt: string[] = []) => tagsOf(r, alt, NOW).map((t) => t[1]);
-  it("puts the place first and never hides New service or the old-terms tag", () => {
-    expect(names(route("a", { pick: true, badges: ["New service"], factsStale: true, ...(oldLegs as object) }))).toEqual(["Picked", "New service", "Terms not checked lately"]);
-    expect(names(route("a", { badges: ["New service"] }), ["a"])).toEqual(["Alternative", "New service"]);
-    expect(names(route("a", { factsStale: true, ...(oldLegs as object) }))).toEqual(["Terms not checked lately"]);
-    expect(names(route("a", { pick: true, quarantine: "x", badges: ["New service"] }))).toEqual(["Not picked", "New service"]);
+  it("puts the place first and never hides New or the old-terms tag", () => {
+    expect(names(route("a", { pick: true, badges: ["New service"], factsStale: true, ...(oldLegs as object) }))).toEqual(["Picked", "New", "Old terms"]);
+    expect(names(route("a", { badges: ["New service"] }), ["a"])).toEqual(["Alternative", "New"]);
+    expect(names(route("a", { factsStale: true, ...(oldLegs as object) }))).toEqual(["Old terms"]);
+    expect(names(route("a", { pick: true, quarantine: "x", badges: ["New service"] }))).toEqual(["Not picked", "New"]);
     expect(names(route("a"))).toEqual([]);
   });
   it("calls a 1Click pick Picked, like any other", () => {
-    expect(names(route("a", { pick: true, factsStale: true, legs: [leg("oneclick", "1Click", OLD)] } as never))).toEqual(["Picked", "Terms not checked lately"]);
+    expect(names(route("a", { pick: true, factsStale: true, legs: [leg("oneclick", "1Click", OLD)] } as never))).toEqual(["Picked", "Old terms"]);
   });
   it("never shows the old-terms tag when every read is recent", () => {
     expect(names(route("a", { factsStale: true, legs: [leg("exolix", "Exolix", FRESH)] } as never))).toEqual([]);

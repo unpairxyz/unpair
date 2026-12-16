@@ -15,6 +15,7 @@ export { oneclick, mapTokens, ONECLICK_BASE, type OneClickProvider } from "./one
 export { lifi, lifiStatus, isSolanaSig, tokenOf as lifiToken, LIFI_BASE, LIFI_CHAIN, LIFI_DIAMOND, LIFI_MAX_DRIFT_PCT, LIFI_SOLANA_FEE_OWNER, LIFI_SOLANA_MARKER, type LifiProvider, type SignRequest, type SignStatus, type SignTx, type SolanaSignTx } from "./lifi.js";
 export { ataOf, encodeTx, parseTx, readTx, b58encode as solanaB58, type SolRead, type SolTx } from "./solana.js";
 export { relay, RELAY_BASE, RELAY_CHAIN, type RelayProvider } from "./relay.js";
+export { chainPaid, units as chainUnits, CHAIN_HOSTS, CHAIN_TIMEOUT_MS, EVM_RPC, UTXO_API, type ChainFetch } from "./chainpaid.js";
 export { checkAddress, type AddressCheck } from "./address.js";
 export * from "./fields.js";
 export { VENUES, createReference, fetchSamples, referenceLoader, referencePrices, type Venue } from "./reference.js";

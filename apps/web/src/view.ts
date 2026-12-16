@@ -30,8 +30,15 @@ export function homeName(r: Pick<PublicRoute, "kind" | "name" | "legs">): string
 
 export type TagKind = "pick" | "alt" | "new" | "old" | "q" | "age";
 
+/** The tooltip of a short tag, when the tag alone can be read two ways. */
+export const TAG_HINT: Partial<Record<TagKind, string>> = {
+  new: "New service",
+  old: "We last read its terms over 30 days ago.",
+  age: "Price from your last ask",
+};
+
 /** The tag on a route whose facts we read more than STALE_DAYS ago. Same limit as FACTS_STALE_DAYS in core. */
-export const OLD_TAG = "Terms not checked lately";
+export const OLD_TAG = "Old terms";
 const STALE_DAYS = 30;
 const DAY = 86_400_000;
 const daysSince = (day: string, now: number) => Math.floor((now - Date.parse(`${day}T00:00:00Z`)) / DAY);
@@ -54,7 +61,7 @@ export function staleFacts(r: { legs: Pick<PublicRouteLeg, "provider" | "name" |
 export const staleLine = (x: StaleFacts): string => `We last read ${x.name}'s terms and rules on ${longDate(x.readAt)}. They may have changed since then.`;
 
 /**
- * The tags of a route. First its place: Not picked, Picked or Alternative. Then New service and OLD_TAG (facts read over 30 days ago),
+ * The tags of a route, 1 to 3 words each. First its place: Not picked, Picked or Alternative. Then New and OLD_TAG (facts read over 30 days ago),
  * which never hide. OLD_TAG shows only when the server says so and a company on the route has a read date over 30 days old.
  */
 export function tagsOf(r: Pick<PublicRoute, "routeId" | "pick" | "badges" | "factsStale" | "quarantine" | "legs"> & { orderNote?: string | undefined; keptAt?: string | undefined }, altIds: string[], now = Date.now()): [TagKind, string][] {
@@ -63,7 +70,7 @@ export function tagsOf(r: Pick<PublicRoute, "routeId" | "pick" | "badges" | "fac
   else if (r.quarantine) out.push(["q", "Not picked"]);
   else if (r.pick) out.push(["pick", "Picked"]);
   else if (altIds.includes(r.routeId)) out.push(["alt", "Alternative"]);
-  if (r.badges.includes("New service")) out.push(["new", "New service"]);
+  if (r.badges.includes("New service")) out.push(["new", "New"]);
   if (r.factsStale && staleFacts(r, now).length > 0) out.push(["old", OLD_TAG]);
   // A price kept from the person's own last ask (Trocador): never shown as new.
   if (r.keptAt) out.push(["age", keptTag(r.keptAt, now)]);
@@ -370,7 +377,7 @@ export function pricesOld(s: { fits: boolean; quiet: boolean; paused: boolean; b
 }
 
 /** The tag on a route with a company that does not take orders from us now. */
-export const NOT_TAKING_TAG = "Not taking orders";
+export const NOT_TAKING_TAG = "No orders now";
 
 /** The text when no other route takes orders now. */
 export const NO_OTHER_ROUTE = "No other route takes orders now. Try again in a few minutes.";

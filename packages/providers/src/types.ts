@@ -65,6 +65,11 @@ export interface Order {
   /** What the company says it sent, once it paid. Absent when the company does not report it. */
   actualOut?: string;
   /**
+   * Set when `actualOut` did not come from the company: "chain", our server read the payout transaction; "user", the
+   * user said what arrived. Absent: the company said it. Adapters never set it.
+   */
+  paidFrom?: "chain" | "user";
+  /**
    * The deposit the company says it received, in the `from` unit. Set only by adapters whose company reports the real
    * amount that arrived (not the amount asked for). Absent means not known.
    */

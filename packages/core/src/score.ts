@@ -98,14 +98,14 @@ export function isNewService(f: { sinceYear: number }, now: number): boolean {
 function badges(q: Quote, c: number | null, split: boolean, tier: Tier, stale: boolean, quarantine: string | undefined, now: number): string[] {
   const f = q.facts;
   const b: string[] = [];
-  if (split) b.push("Split knowledge");
-  b.push(tier === "T1" ? "Reviewed by us" : tier === "T2" ? "Not reviewed by us yet" : "Known disputes or freezes");
-  if (q.rateType === "float" && c !== null && c < 0) b.push("May reprice at deposit");
-  if (quarantine) b.push("Not picked for you");
-  if (stale) b.push("Terms not checked lately");
-  if (f.directConnection) b.push(f.kind === "atomic_swap" ? "You use its app" : "You open its site");
+  if (split) b.push("Split");
+  b.push(tier === "T1" ? "Reviewed" : tier === "T2" ? "Not reviewed" : "Known disputes");
+  if (q.rateType === "float" && c !== null && c < 0) b.push("May reprice");
+  if (quarantine) b.push("Not picked");
+  if (stale) b.push("Old terms");
+  if (f.directConnection) b.push(f.kind === "atomic_swap" ? "Uses its app" : "Opens its site");
   if (isNewService(f, now)) b.push("New service");
-  if (f.income !== "none") b.push("Pays us from its own fee");
+  if (f.income !== "none") b.push("Company pays us");
   return b;
 }
 

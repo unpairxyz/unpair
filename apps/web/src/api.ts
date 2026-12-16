@@ -188,6 +188,8 @@ export interface OrderView {
   amountIn: string;
   expectedOut: string;
   actualOut?: string;
+  /** Where `actualOut` came from, when not the company: the payout on the blockchain, or what the user said. */
+  paidFrom?: "chain" | "user";
   /** The deposit the company says it received, when it reports one. */
   receivedIn?: string;
   payoutAddress: string;
@@ -511,6 +513,8 @@ export const api = {
   signStatus: (txHash: string, from: string) => call<SignStatusView>("/v1/sign/status", post({ txHash, from })),
   createRoute: (body: RouteOrderBody) => call<RouteOrderView & { accepted: string[] }>("/v1/routes", post(body)),
   route: (token: string) => call<RouteOrderView>("/v1/routes/status", post({ token })),
+  /** What the user says arrived, for a finished order with no known amount. The answer has the new token. */
+  reportPaid: <T extends OrderResponse | RouteOrderView>(token: string, amount: string) => call<T>("/v1/orders/paid", post({ token, amount })),
   /** `more`: the user said yes to an amount over what the step before sent. */
   /** `change`: an address the user changed after the server refused it. Keys of `refunds` and `holds` are asset ids. */
   resumeRoute: (token: string, amount?: string, more = false, change?: AddressChange) =>
