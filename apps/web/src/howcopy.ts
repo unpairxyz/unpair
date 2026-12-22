@@ -107,7 +107,7 @@ export const HOW_SECTIONS: HowSection[] = [
     id: "who-can",
     title: "Where it works",
     paras: [
-      "Our server refuses requests from Cuba, Iran, North Korea and Syria, by the country Cloudflare reports. Some companies exclude more places in their terms. There, we do not show their routes.",
+      "Our server refuses requests from Cuba, Iran, North Korea and Syria, by the country Cloudflare reports. We do not block other countries. Each company's own terms still apply to you.",
     ],
   },
   {

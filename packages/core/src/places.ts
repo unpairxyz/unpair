@@ -64,32 +64,16 @@ export function inPlaces(place: Place, list: readonly string[]): boolean {
 
 /** Countries under full sanctions. Every company excludes them, and our own block refuses them first. */
 const SANCTIONED = ["CU", "IR", "KP", "SY"] as const;
-/** The US and its territories. */
-const US = ["US", "PR", "GU", "VI", "AS", "MP", "UM"] as const;
-/** The European Economic Area: the EU, Iceland, Liechtenstein and Norway. */
-const EEA = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO"] as const;
-
 /**
- * Places each company's own terms exclude, from the geoNote and sources in FACTS. When the user's place is on its
- * list, its routes are not shown and no order is made there. A company with no list of its own gets the sanctioned
- * countries and regions only. Update this with FACTS, from the same reads.
+ * Places where a company's routes are not shown. Only the sanctioned countries and regions: our own block refuses
+ * them first. We do not apply each company's other country rules (for example the US or the EEA). Each company's
+ * terms stay in its facts (geoNote), and the company applies them itself.
  */
+const ONLY_SANCTIONED = [...SANCTIONED, ...SANCTIONED_REGIONS] as const;
 export const EXCLUDED_PLACES: Readonly<Record<ProviderId, readonly string[]>> = {
-  // US persons, sanctioned countries, and Tor used to get around country blocks.
-  houdini: [...SANCTIONED, ...SANCTIONED_REGIONS, ...US, "T1"],
-  // The UK, India, Russia and sanctioned countries. US users need a verified account, and our orders have none.
-  changenow: [...SANCTIONED, ...SANCTIONED_REGIONS, "GB", "IN", "RU", ...US],
-  eigenwallet: [],
-  exolix: [...SANCTIONED, ...SANCTIONED_REGIONS],
-  godex: [...SANCTIONED, ...SANCTIONED_REGIONS, ...US],
-  // Residents and citizens of the US, the EEA, China, Russia and Iran. We can see only where the IP is.
-  trocador: [...SANCTIONED, ...SANCTIONED_REGIONS, ...US, ...EEA, "CN", "RU"],
-  nanswap: [...SANCTIONED, ...SANCTIONED_REGIONS, ...US, "SD", "BD", "BO"],
-  wizardswap: [],
-  oneclick: [...SANCTIONED, ...SANCTIONED_REGIONS],
-  beluga: [...SANCTIONED, ...SANCTIONED_REGIONS],
-  relay: [...SANCTIONED, ...SANCTIONED_REGIONS],
-  lifi: [...SANCTIONED, ...SANCTIONED_REGIONS, ...US],
+  houdini: ONLY_SANCTIONED, changenow: ONLY_SANCTIONED, eigenwallet: ONLY_SANCTIONED, exolix: ONLY_SANCTIONED,
+  godex: ONLY_SANCTIONED, trocador: ONLY_SANCTIONED, nanswap: ONLY_SANCTIONED, wizardswap: ONLY_SANCTIONED,
+  oneclick: ONLY_SANCTIONED, beluga: ONLY_SANCTIONED, relay: ONLY_SANCTIONED, lifi: ONLY_SANCTIONED,
 };
 
 /** True when the company's terms exclude the place. A place with no country (a local run) is never excluded. */

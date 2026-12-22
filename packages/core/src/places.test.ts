@@ -36,25 +36,11 @@ describe("companies that exclude a place", () => {
   it("has a list for every company", () => {
     expect(Object.keys(EXCLUDED_PLACES).sort()).toEqual(Object.keys(FACTS).sort());
   });
-  it("follows each company's terms", () => {
-    const us = { country: "US" };
-    const usNo: ProviderId[] = ["houdini", "changenow", "godex", "trocador", "nanswap", "lifi"];
-    for (const id of usNo) expect(excludesPlace(id, us), id).toBe(true);
-    for (const id of ["exolix", "oneclick", "beluga", "relay", "eigenwallet", "wizardswap"] as ProviderId[]) expect(excludesPlace(id, us), id).toBe(false);
-    expect(excludesPlace("nanswap", { country: "PR" })).toBe(true);
-    for (const c of ["GB", "IN", "RU"]) expect(excludesPlace("changenow", { country: c }), c).toBe(true);
-    expect(excludesPlace("changenow", { country: "DE" })).toBe(false);
-    expect(excludesPlace("trocador", { country: "DE" })).toBe(true);
-    expect(excludesPlace("trocador", { country: "NO" })).toBe(true);
-    expect(excludesPlace("trocador", { country: "CH" })).toBe(false);
-    for (const c of ["SD", "BD", "BO"]) expect(excludesPlace("nanswap", { country: c }), c).toBe(true);
-    expect(excludesPlace("houdini", { country: "T1" })).toBe(true);
-    expect(excludesPlace("exolix", { country: "T1" })).toBe(false);
-  });
-  it("excludes the sanctioned regions at every company with a list", () => {
-    const crimea = { country: "UA", region: "UA-43" };
+  it("excludes only the sanctioned countries and regions, at every company", () => {
     for (const id of Object.keys(FACTS) as ProviderId[]) {
-      expect(excludesPlace(id, crimea), id).toBe(id !== "eigenwallet" && id !== "wizardswap");
+      for (const c of ["US", "DE", "NO", "GB", "IN", "RU", "CN", "T1"]) expect(excludesPlace(id, { country: c }), `${id} ${c}`).toBe(false);
+      for (const c of ["CU", "IR", "KP", "SY"]) expect(excludesPlace(id, { country: c }), `${id} ${c}`).toBe(true);
+      expect(excludesPlace(id, { country: "UA", region: "UA-43" }), id).toBe(true);
     }
     expect(excludesPlace("beluga", { country: "UA", region: "UA-30" })).toBe(false);
   });
