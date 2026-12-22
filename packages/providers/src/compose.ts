@@ -186,6 +186,53 @@ export interface ComposeOptions {
    * The one-step routes never wait for it. No limit when absent.
    */
   budgetMs?: number;
+  /**
+   * A company that wants only real demand (Trocador) may be a step of a multi-step route. Only for a person's own
+   * ask, never for an automatic one (auto=1). Off unless the API flag TROCADOR_LEGS is on. With it off, such a
+   * company is only a one-step price and part 1 of Swap in 2 parts, as before. See `DemandBudget`.
+   */
+  demandLegs?: boolean;
+}
+
+/** Price calls to a company that wants only real demand (Trocador) for one ask of a person: the one-step price and one step. */
+export const DEMAND_CALLS_PER_ASK = 2;
+/** The failure text when no price call to that company is left for this ask. Never listed: the company is just left out. */
+export const DEMAND_CAP_MESSAGE = "no price call left for this ask";
+
+/**
+ * The price calls that the steps of one ask may still make to a company that wants only real demand. One object per
+ * request. Swap in 2 parts asks no one-step price, so its steps get both calls. `first` is the step 1 pair at the
+ * amount the person typed: a real amount, and the step most likely to win. While it has not been asked, the last
+ * call is kept for it. An answer from the leg cache is free and counts nothing.
+ */
+export interface DemandBudget {
+  left: number;
+  /** "from>to" of the step 1 pair the last call is kept for, if any. */
+  first?: string;
+  /** The amount the person typed. */
+  amount: string;
+  firstAsked?: boolean;
+}
+
+/** Take one price call for a step from `from` to `to` at `amount`. False when none is left for it. */
+export function takeDemand(d: DemandBudget, step: number, from: string, to: string, amount: string): boolean {
+  if (d.left <= 0) return false;
+  const isFirst = step === 0 && amount === d.amount && `${from}>${to}` === d.first;
+  if (!isFirst && d.first && !d.firstAsked && d.left <= 1) return false;
+  if (isFirst) d.firstAsked = true;
+  d.left--;
+  return true;
+}
+
+/** The step 1 pair of the first template, in order, that a company in `demand` can price. Undefined when none can. */
+function firstDemandStep(ts: Template[], demand: Provider[]): string | undefined {
+  for (const t of ts) {
+    if (t.by[0] === "oneclick") continue;
+    const a = asset(t.path[0]!);
+    const b = asset(t.path[1]!);
+    if (demand.some((p) => p.supports(a, b))) return `${a.id}>${b.id}`;
+  }
+  return undefined;
 }
 
 export interface Composed {
@@ -211,6 +258,20 @@ export async function composeRoutes(list: Provider[], req: QuoteRequest, direct:
   const oneclick = list.find((p) => p.id === "oneclick");
   const exchanges = list.filter((p) => EXCHANGE_IDS.includes(p.id) && !NEVER_A_LEG.includes(p.id) && p.facts.execution === "here");
   const ctx: Ctx = { oneclick, exchanges, failures, legs: opts.legs ?? new LegCache(), ...(opts.budgetMs ? { deadline: Date.now() + opts.budgetMs } : {}) };
+  const demand = exchanges.filter((p) => onDemandOnly(p.id));
+  // The step most likely to win gets the kept call: step 1 at the typed amount, first the templates of the pair, then
+  // the wide search (most liquid middle coin first), then routes at 2 exchanges. Swap in 2 parts: part 1.
+  if (opts.demandLegs && demand.length > 0) {
+    const ts = opts.mode === "parts"
+      ? partsMiddlesFor(req.from.id, req.to.id).map((m) => partsTemplate(req.from, req.to, m)).filter((t): t is Template => t !== null)
+      : [
+        ...templates(req.from, req.to),
+        ...(opts.wide ? wideMiddles(req.from, req.to, [...(oneclick ? [oneclick] : []), ...exchanges]).map((m) => wideTemplate(req.from, req.to, [m])) : []),
+        ...(opts.joined ? joinedTemplates(req.from, req.to) : []),
+      ];
+    const first = firstDemandStep(ts, demand);
+    ctx.demand = { left: opts.mode === "parts" ? DEMAND_CALLS_PER_ASK : DEMAND_CALLS_PER_ASK - 1, amount: req.amountIn, ...(first ? { first } : {}) };
+  }
   // The reference is usually cached. Wait for it at most 50 ms: it only lets step 2 be asked early.
   const ref = await Promise.race([Promise.resolve(opts.reference).catch(() => undefined), new Promise<undefined>((r) => setTimeout(() => r(undefined), 50))]);
   if (ref) ctx.rates = ratesOf(ref);
@@ -263,6 +324,8 @@ interface Ctx {
   done?: boolean;
   /** USD prices from the reference, when it was ready at the start. For the early ask of step 2. */
   rates?: ReturnType<typeof ratesOf>;
+  /** Set when TROCADOR_LEGS is on for a person's ask: the calls left to companies that want only real demand. */
+  demand?: DemandBudget;
 }
 
 /** Every job, or what is done when `deadline` comes. Jobs not done by then keep running and are ignored. */
@@ -337,7 +400,8 @@ async function runTemplate(t: Template, amountIn: string, ctx: Ctx): Promise<Rou
     // A deposit paid by the step before needs a float rate: a company that quotes only a fixed rate is not asked.
     // A company that wants only real demand (Trocador) gets one price call for each ask of the person: the one-step
     // price, or in Swap in 2 parts part 1, at the amount the person typed. Never a step at an amount we work out.
-    const askable = (p: Provider): boolean => !onDemandOnly(p.id) || (t.kind === "R2" && i === 0);
+    // With TROCADOR_LEGS on, it can be any step, inside the calls left for this ask (`ctx.demand`).
+    const askable = (p: Provider): boolean => !onDemandOnly(p.id) || !!ctx.demand || (t.kind === "R2" && i === 0);
     const able = who(i).filter((p) => askable(p) && !NEVER_A_LEG.includes(p.id) && p.supports(from, to) && !(paidByBefore(p) && (SHORT_WINDOW_IDS.includes(p.id) || p.facts.rate === "fixed")));
     const next: Quote[][] = [];
     /** Asks still on their way, per provider. */
@@ -361,10 +425,9 @@ async function runTemplate(t: Template, amountIn: string, ctx: Ctx): Promise<Rou
           // One call per company, pair and near amount: the leg cache scales a float price to a near amount.
           // A search with a call count makes no new call when the count is used up. An answer in the cache is free.
           const qs = await cache.get(p.id, from.id, to.id, amount, () => {
-            if (ctx.calls) {
-              if (ctx.calls.used >= ctx.calls.max) return Promise.reject(new Error(CALL_CAP_MESSAGE));
-              ctx.calls.used++;
-            }
+            if (ctx.calls && ctx.calls.used >= ctx.calls.max) return Promise.reject(new Error(CALL_CAP_MESSAGE));
+            if (ctx.demand && onDemandOnly(p.id) && !takeDemand(ctx.demand, step, from.id, to.id, amount)) return Promise.reject(new Error(DEMAND_CAP_MESSAGE));
+            if (ctx.calls) ctx.calls.used++;
             return p.quote({ from, to, amountIn: amount, user: NO_USER });
           });
           settle(p.id);
@@ -380,7 +443,7 @@ async function runTemplate(t: Template, amountIn: string, ctx: Ctx): Promise<Rou
           }
         } catch (e) {
           settle(p.id);
-          if (ctx.done || closed) return;
+          if (ctx.done || closed || (e instanceof Error && e.message === DEMAND_CAP_MESSAGE)) return;
           failures.push({ provider: p.id, message: `${t.kind} ${from.symbol} to ${to.symbol}: ${e instanceof Error ? e.message : String(e)}` });
         }
       });
@@ -590,10 +653,12 @@ interface WideRun {
 
 /** Start the wide search. It shares the leg cache and the time limit of `base`, with its own call count. */
 function wideSearch(req: QuoteRequest, base: Ctx, shorter: Promise<Route[]>, reference: ComposeOptions["reference"], maxCalls: number): WideRun {
-  // Many calls for one ask, and late answers only fill the leg cache: not for a company that wants only real demand.
+  // Many calls for one ask, and late answers only fill the leg cache: not for a company that wants only real demand,
+  // unless TROCADOR_LEGS is on. Then it shares the calls left for this ask with the rest (`base.demand`).
   const ctx: Ctx = {
-    oneclick: base.oneclick, exchanges: base.exchanges.filter((p) => !onDemandOnly(p.id)), failures: [], legs: base.legs, calls: { used: 0, max: maxCalls },
+    oneclick: base.oneclick, exchanges: base.demand ? base.exchanges : base.exchanges.filter((p) => !onDemandOnly(p.id)), failures: [], legs: base.legs, calls: { used: 0, max: maxCalls },
     ...(base.deadline !== undefined ? { deadline: base.deadline } : {}),
+    ...(base.demand ? { demand: base.demand } : {}),
   };
   const providers = [...(base.oneclick ? [base.oneclick] : []), ...ctx.exchanges];
   const middles = wideMiddles(req.from, req.to, providers);

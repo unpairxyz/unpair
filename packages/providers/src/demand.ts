@@ -7,6 +7,8 @@ import type { ProviderId } from "@unpair/core";
  * 2. An order is read at most once in READ_GAPS[id] (2 minutes), only while someone has its page open, and never
  *    after it ends.
  * 3. At most TROCADOR_PER_MINUTE calls a minute from this server, to all its endpoints together.
+ * With TROCADOR_LEGS=on (off by default), Trocador can also be one step of a route with more steps, still only for a
+ * person's ask: at most DEMAND_CALLS_PER_ASK price calls per ask in total, the one-step price included (compose.ts).
  */
 
 /** Companies the server asks for a price only when a person asks. Automatic asks, guesses and probes skip them. */
